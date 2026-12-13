@@ -43,6 +43,6 @@ dependencies {
 
 tasks.named('test') {
 	useJUnitPlatform()
-	// リポジトリ直下の features/ を、テストの入力として宣言する
-	inputs.dir('../features')
+	// プロジェクト直下の features/ を、テストの入力として宣言する
+	inputs.dir('features')
 }

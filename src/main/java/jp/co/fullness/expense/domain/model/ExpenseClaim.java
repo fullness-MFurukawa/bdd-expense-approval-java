@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import jp.co.fullness.expense.domain.exception.ClaimRejectedException;
 import jp.co.fullness.expense.domain.exception.OperationNotAllowedException;
 import jp.co.fullness.expense.domain.service.ApprovalRoutePolicy;
 import jp.co.fullness.expense.domain.service.SubmissionPolicy;
@@ -89,19 +90,48 @@ public class ExpenseClaim {
 	 * 差し戻す（REQ-3）。
 	 *
 	 * @param approverRole 操作する承認者の役割
+	 * @throws OperationNotAllowedException 承認待ちの状態でない場合（REQ-3-E2）、
+	 *         または操作する承認者が次の承認者でない場合（REQ-3-E1）
 	 */
 	public void sendBack(ApproverRole approverRole) {
-		throw new UnsupportedOperationException("未実装：差し戻す");
+		if (status != ClaimStatus.PENDING_APPROVAL) {
+			throw new OperationNotAllowedException();
+		}
+		if (!nextApprover().equals(Optional.of(approverRole))) {
+			throw new OperationNotAllowedException();
+		}
+		status = ClaimStatus.RETURNED;
 	}
 
 	/**
 	 * 修正して再申請する（REQ-4）。
 	 *
+	 * <p>修正後の内容を検証し、修正後の金額と種別から承認ルートを決定し直す。
+	 * それまでの承認を取り消し、承認待ちの状態にする。
+	 *
 	 * @param operatorId 操作する社員
+	 * @param resubmittedOn 再申請の日。申請期限と未来の日付の判定の基準とする
+	 * @throws OperationNotAllowedException 差戻しの状態でない場合（REQ-4-E1）、
+	 *         または操作する社員が申請者でない場合（REQ-4-E2）
+	 * @throws ClaimRejectedException 修正後の内容が検証で受け付けられない場合（REQ-4-E3）
 	 */
 	public void resubmit(EmployeeId operatorId, ExpenseType type, Money amount, LocalDate incurredOn,
 			String description, boolean receiptAttached, LocalDate resubmittedOn) {
-		throw new UnsupportedOperationException("未実装：修正して再申請する");
+		if (status != ClaimStatus.RETURNED) {
+			throw new OperationNotAllowedException();
+		}
+		if (!applicantId.equals(operatorId)) {
+			throw new OperationNotAllowedException();
+		}
+		SUBMISSION_POLICY.validate(amount, incurredOn, receiptAttached, resubmittedOn);
+		this.type = type;
+		this.amount = amount;
+		this.incurredOn = incurredOn;
+		this.description = description;
+		this.receiptAttached = receiptAttached;
+		this.approvalRoute = APPROVAL_ROUTE_POLICY.decide(type, amount);
+		this.approvedRoles.clear();
+		this.status = ClaimStatus.PENDING_APPROVAL;
 	}
 
 	/**

@@ -103,6 +103,21 @@
 | ならば | 申請は受け付けられる | `submissionIsAccepted` |
 | ならば | 申請は{受け付けない理由}ため受け付けられない | `submissionIsRejectedBecause` |
 | ならば | {文面}と通知される | `messageIsNotified` |
+| 前提 | {役割}が経費申請を差し戻した | `approverSentBack` |
+| もし | {役割}が経費申請を差し戻す | `approverSendsBack` |
+| ならば | 経費申請は差戻しになる | `claimIsReturned` |
+| ならば | 差戻しは受け付けられない | `sendBackIsNotAllowed` |
+| ならば | 経費申請は差戻しのままである | `claimRemainsReturned` |
+| 前提 | 申請者が {金額} の {種別} で再申請した | `applicantResubmitted` |
+| もし | 申請者が {金額} の {種別} で再申請する | `applicantResubmits` |
+| もし | 申請者でない社員が {金額} の {種別} で再申請する | `nonApplicantResubmits` |
+| ならば | 再申請は受け付けられない | `resubmissionIsNotAllowed` |
+| もし | 申請者が 発生日 {日付}、金額 {金額}、領収書 {領収書} で再申請する | `applicantResubmitsWithDetails` |
+| ならば | 再申請は受け付けられる | `resubmissionIsAccepted` |
+| ならば | 再申請は{受け付けない理由}ため受け付けられない | `resubmissionIsRejectedBecause` |
+| 前提 | 申請者が {日付} に、発生日 {日付} で申請した | `applicantSubmittedOn` |
+
+「再申請は受け付けられる」は、受け付けられたことに加えて、経費申請が上長の承認待ちであることを照合します。「再申請は{受け付けない理由}ため受け付けられない」は、受け付けない理由に加えて、経費申請が差戻しのままであることを照合します。シナリオアウトラインの行ごとに、続く「かつ」のステップを変えられないためです。
 
 ### パラメータ型
 

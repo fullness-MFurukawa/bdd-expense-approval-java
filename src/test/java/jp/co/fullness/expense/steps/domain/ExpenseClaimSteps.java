@@ -28,6 +28,10 @@ public class ExpenseClaimSteps {
 
 	/** 申請者 */
 	private static final EmployeeId APPLICANT_ID = new EmployeeId("applicant");
+	/** 申請者でない社員 */
+	private static final EmployeeId OTHER_EMPLOYEE_ID = new EmployeeId("other-employee");
+	/** シナリオに記述のない金額に与える値 */
+	private static final Money DEFAULT_AMOUNT = new Money(1_000);
 	/** シナリオに記述のない種別に与える値 */
 	private static final ExpenseType DEFAULT_TYPE = ExpenseType.TRANSPORTATION;
 	/** シナリオに記述のない摘要に与える値 */
@@ -64,6 +68,59 @@ public class ExpenseClaimSteps {
 		try {
 			claim = ExpenseClaim.submit(APPLICANT_ID, DEFAULT_TYPE, amount, incurredOn, DEFAULT_DESCRIPTION,
 					receiptAttached, today);
+		} catch (ClaimRejectedException e) {
+			claimRejected = e;
+		}
+	}
+
+	@前提("申請者が {日付} に、発生日 {日付} で申請した")
+	public void applicantSubmittedOn(LocalDate submittedOn, LocalDate incurredOn) {
+		claim = ExpenseClaim.submit(APPLICANT_ID, DEFAULT_TYPE, DEFAULT_AMOUNT, incurredOn, DEFAULT_DESCRIPTION,
+				DEFAULT_RECEIPT_ATTACHED, submittedOn);
+	}
+
+	@前提("{役割}が経費申請を差し戻した")
+	public void approverSentBack(ApproverRole role) {
+		claim.sendBack(role);
+	}
+
+	@もし("{役割}が経費申請を差し戻す")
+	public void approverSendsBack(ApproverRole role) {
+		try {
+			claim.sendBack(role);
+		} catch (OperationNotAllowedException e) {
+			operationNotAllowed = e;
+		}
+	}
+
+	@前提("申請者が {金額} の {種別} で再申請した")
+	public void applicantResubmitted(Money amount, ExpenseType type) {
+		resubmit(APPLICANT_ID, amount, type);
+	}
+
+	@もし("申請者が {金額} の {種別} で再申請する")
+	public void applicantResubmits(Money amount, ExpenseType type) {
+		try {
+			resubmit(APPLICANT_ID, amount, type);
+		} catch (OperationNotAllowedException e) {
+			operationNotAllowed = e;
+		}
+	}
+
+	@もし("申請者でない社員が {金額} の {種別} で再申請する")
+	public void nonApplicantResubmits(Money amount, ExpenseType type) {
+		try {
+			resubmit(OTHER_EMPLOYEE_ID, amount, type);
+		} catch (OperationNotAllowedException e) {
+			operationNotAllowed = e;
+		}
+	}
+
+	@もし("申請者が 発生日 {日付}、金額 {金額}、領収書 {領収書} で再申請する")
+	public void applicantResubmitsWithDetails(LocalDate incurredOn, Money amount, Boolean receiptAttached) {
+		try {
+			claim.resubmit(APPLICANT_ID, DEFAULT_TYPE, amount, incurredOn, DEFAULT_DESCRIPTION, receiptAttached,
+					today);
 		} catch (ClaimRejectedException e) {
 			claimRejected = e;
 		}
@@ -129,6 +186,44 @@ public class ExpenseClaimSteps {
 	public void messageIsNotified(String message) {
 		assertThat(claimRejected).isNotNull();
 		assertThat(claimRejected.reason().message()).isEqualTo(message);
+	}
+
+	@ならば("経費申請は差戻しになる")
+	public void claimIsReturned() {
+		assertThat(claim.status()).isEqualTo(ClaimStatus.RETURNED);
+	}
+
+	@ならば("差戻しは受け付けられない")
+	public void sendBackIsNotAllowed() {
+		assertThat(operationNotAllowed).isNotNull();
+	}
+
+	@ならば("経費申請は差戻しのままである")
+	public void claimRemainsReturned() {
+		assertThat(claim.status()).isEqualTo(ClaimStatus.RETURNED);
+	}
+
+	@ならば("再申請は受け付けられない")
+	public void resubmissionIsNotAllowed() {
+		assertThat(operationNotAllowed).isNotNull();
+	}
+
+	@ならば("再申請は受け付けられる")
+	public void resubmissionIsAccepted() {
+		assertThat(claimRejected).isNull();
+		assertPendingApprovalBy(ApproverRole.SUPERVISOR);
+	}
+
+	@ならば("再申請は{受け付けない理由}ため受け付けられない")
+	public void resubmissionIsRejectedBecause(RejectionReason reason) {
+		assertThat(claimRejected).isNotNull();
+		assertThat(claimRejected.reason()).isEqualTo(reason);
+		assertThat(claim.status()).isEqualTo(ClaimStatus.RETURNED);
+	}
+
+	private void resubmit(EmployeeId operatorId, Money amount, ExpenseType type) {
+		// シナリオに記述のない発生日には、再申請が受け付けられる値として今日の日付を与える
+		claim.resubmit(operatorId, type, amount, today, DEFAULT_DESCRIPTION, DEFAULT_RECEIPT_ATTACHED, today);
 	}
 
 	private void submit(Money amount, ExpenseType type) {

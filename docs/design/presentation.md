@@ -69,7 +69,7 @@
 
 ## 4. 失敗の応答
 
-失敗の応答は、Problem Details（RFC 9457）の形式とします。`type` と `title` は、Spring の `ProblemDetail` の既定値（`type` は `about:blank`、`title` は HTTP の理由句）を使用します。
+失敗の応答は、Problem Details（RFC 9457）の形式とします。`type` と `title` は、Spring の `ProblemDetail` の既定値を使用します。`type` は設定せず、応答に含めません。RFC 9457 では、`type` を省略した場合は `about:blank` と同じ意味になります。`title` は HTTP の理由句とします（D-062）。
 
 | 失敗 | 状態コード | 追加する情報 | 対応するフロー |
 |---|---|---|---|

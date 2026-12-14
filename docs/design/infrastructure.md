@@ -37,9 +37,16 @@ JPA 用のクラスは、ドメイン層のクラスとは別に作成します�
 
 H2 をメモリ上で使用します。表は、起動の際に JPA 用のクラスから生成します。
 
+| 表 | 内容 | JPA 用のクラス |
+|---|---|---|
+| `expense_claim` | 経費申請 | `ExpenseClaimEntity` |
+| `expense_claim_approval_route` | 承認ルート（承認者の役割と、順序） | `ExpenseClaimEntity` の `@ElementCollection` |
+| `expense_claim_approved_role` | 承認の記録（承認者の役割と、順序） | `ExpenseClaimEntity` の `@ElementCollection` |
+| `employee` | 社員 | `EmployeeEntity` |
+
 ## 4. サンプルの社員
 
-起動の際に、次の社員を登録します。社員は名前を持ちません。
+起動の際に、`SampleEmployeeLoader`（`ApplicationRunner`）が次の社員を登録します。社員は名前を持ちません。申請 API に対するシナリオで起動した場合にも登録されますが、シナリオの社員とは識別子が異なるため、影響しません（D-057、D-063）。
 
 | 社員の識別子 | 上長 | 部門長 | 経理部門の担当者 |
 |---|---|---|---|

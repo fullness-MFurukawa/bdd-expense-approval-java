@@ -2,7 +2,7 @@ package jp.co.fullness.expense.application.interactor;
 
 import org.springframework.stereotype.Component;
 
-import jp.co.fullness.expense.application.usecase.ExpenseClaimNotFoundException;
+import jp.co.fullness.expense.application.exception.ExpenseClaimNotFoundException;
 import jp.co.fullness.expense.domain.model.ExpenseClaim;
 import jp.co.fullness.expense.domain.model.ExpenseClaimId;
 import jp.co.fullness.expense.domain.repository.ExpenseClaimRepository;

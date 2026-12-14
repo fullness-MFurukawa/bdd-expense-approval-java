@@ -1,4 +1,4 @@
-package jp.co.fullness.expense.presentation;
+package jp.co.fullness.expense.presentation.request;
 
 import java.time.LocalDate;
 
@@ -23,7 +23,7 @@ import jp.co.fullness.expense.domain.model.Money;
 public record ClaimContentRequest(@NotNull ExpenseType type, @NotNull Long amount, @NotNull LocalDate incurredOn,
 		@NotEmpty String description, @NotNull Boolean receiptAttached) {
 
-	ClaimContent toContent() {
+	public ClaimContent toContent() {
 		return new ClaimContent(type, new Money(amount), incurredOn, description, receiptAttached);
 	}
 }

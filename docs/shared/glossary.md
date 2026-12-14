@@ -104,11 +104,11 @@
 |---|---|---|
 | 申請を受け付けない | `ClaimRejectedException` | 受け付けない理由（`RejectionReason`）を保持する。 |
 | 操作を受け付けない | `OperationNotAllowedException` | 文面は保持しない。 |
-| 経費申請が存在しない | `ExpenseClaimNotFoundException` | アプリケーション層（`application.usecase`）に置く。REQ-5-E1 |
+| 経費申請が存在しない | `ExpenseClaimNotFoundException` | アプリケーション層（`application.exception`）に置く。REQ-5-E1 |
 
 ## アプリケーション層
 
-アプリケーション層のクラスは、ユースケースのインターフェース、入力、結果を `jp.co.fullness.expense.application.usecase` に、ユースケースの実装と、その共通の部品を `jp.co.fullness.expense.application.interactor` に配置します（D-069）。1つのユースケースに、1つのインターフェースと1つのインタラクターを対応させます（D-070）。
+アプリケーション層のクラスは、ユースケースのインターフェースと入力を `jp.co.fullness.expense.application.usecase` に、ユースケースの実装と、その共通の部品を `jp.co.fullness.expense.application.interactor` に、ユースケースの結果を表す例外を `jp.co.fullness.expense.application.exception` に配置します（D-069、D-071）。1つのユースケースに、1つのインターフェースと1つのインタラクターを対応させます（D-070）。
 
 | ユビキタス言語 | Java | 備考 |
 |---|---|---|
@@ -134,7 +134,7 @@
 
 ## インフラストラクチャ層
 
-インフラストラクチャ層のクラスは、`jp.co.fullness.expense.infrastructure` に配置します。
+インフラストラクチャ層のクラスは、`jp.co.fullness.expense.infrastructure` の配下に、JPA 用のクラスを `entity` に、Spring Data JPA のインターフェースとリポジトリの実装を `repository` に、`SampleEmployeeLoader` を `initializer` に配置します（D-071）。
 
 | ユビキタス言語 | Java | 備考 |
 |---|---|---|
@@ -148,7 +148,7 @@
 
 ## プレゼンテーション層
 
-プレゼンテーション層のクラスは、`jp.co.fullness.expense.presentation` に配置します。
+プレゼンテーション層のクラスは、`jp.co.fullness.expense.presentation` の配下に、`ExpenseClaimController` を `controller` に、`ClaimContentRequest` を `request` に、`ExpenseClaimResponse` を `response` に、`ApiExceptionHandler` を `handler` に配置します（D-071）。
 
 | ユビキタス言語 | Java | 備考 |
 |---|---|---|

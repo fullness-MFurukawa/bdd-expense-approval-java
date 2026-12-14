@@ -14,7 +14,7 @@ public interface FindExpenseClaimUseCase {
 	 *
 	 * @param id 経費申請の識別子
 	 * @return 経費申請
-	 * @throws ExpenseClaimNotFoundException 経費申請が存在しない場合
+	 * @throws jp.co.fullness.expense.application.exception.ExpenseClaimNotFoundException 経費申請が存在しない場合
 	 */
 	ExpenseClaim execute(ExpenseClaimId id);
 }

@@ -4,16 +4,18 @@
 
 ## 1. 構成
 
-インフラストラクチャ層のクラスは、`jp.co.fullness.expense.infrastructure` に配置します。
+インフラストラクチャ層のクラスは、`jp.co.fullness.expense.infrastructure` の配下に、クラスの種類ごとに分けて配置します（D-071）。
 
-| クラス | 責務 |
-|---|---|
-| `ExpenseClaimEntity` | 経費申請を保存する JPA 用のクラス |
-| `EmployeeEntity` | 社員を保存する JPA 用のクラス |
-| `ExpenseClaimJpaRepository`、`EmployeeJpaRepository` | Spring Data JPA のインターフェース |
-| `JpaExpenseClaimRepository` | ドメイン層の `ExpenseClaimRepository` の実装 |
-| `JpaEmployeeRepository` | ドメイン層の `EmployeeRepository` の実装 |
-| `SampleEmployeeLoader` | 起動の際に、サンプルの社員を登録する |
+| パッケージ | クラス | 責務 |
+|---|---|---|
+| `infrastructure.entity` | `ExpenseClaimEntity` | 経費申請を保存する JPA 用のクラス |
+| | `EmployeeEntity` | 社員を保存する JPA 用のクラス |
+| `infrastructure.repository` | `ExpenseClaimJpaRepository`、`EmployeeJpaRepository` | Spring Data JPA のインターフェース |
+| | `JpaExpenseClaimRepository` | ドメイン層の `ExpenseClaimRepository` の実装 |
+| | `JpaEmployeeRepository` | ドメイン層の `EmployeeRepository` の実装 |
+| `infrastructure.initializer` | `SampleEmployeeLoader` | 起動の際に、サンプルの社員を登録する |
+
+JPA 用のクラスの変換の処理（`from`、`toDomain`）は、`infrastructure.repository` のリポジトリの実装から呼び出すため、`public` とします（D-071）。
 
 ## 2. JPA 用のクラスと、ドメイン層のクラスの分離
 

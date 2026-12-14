@@ -1,4 +1,4 @@
-package jp.co.fullness.expense.infrastructure;
+package jp.co.fullness.expense.infrastructure.repository;
 
 import java.util.Optional;
 
@@ -7,6 +7,7 @@ import org.springframework.stereotype.Repository;
 import jp.co.fullness.expense.domain.model.Employee;
 import jp.co.fullness.expense.domain.model.EmployeeId;
 import jp.co.fullness.expense.domain.repository.EmployeeRepository;
+import jp.co.fullness.expense.infrastructure.entity.EmployeeEntity;
 
 /**
  * 社員のリポジトリの実装。

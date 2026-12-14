@@ -4,7 +4,7 @@
 
 ## 1. 構成
 
-アプリケーション層は、ユースケース（`application.usecase`）と、その実装であるインタラクター（`application.interactor`）に分けます（D-069）。用語は、参考文献とする『Clean Architecture』に揃えます。
+アプリケーション層は、ユースケース（`application.usecase`）と、その実装であるインタラクター（`application.interactor`）に分けます（D-069）。ユースケースの結果を表す例外は、`application.exception` に置きます（D-071）。用語は、参考文献とする『Clean Architecture』に揃えます。
 
 1つのユースケースに、1つのインターフェースと1つのインタラクターを対応させます（D-070）。要件定義のユースケース（REQ-1 から REQ-7）と、インターフェースとインタラクターは1対1で対応します。インターフェースの処理は1つだけとし、名前は `execute` とします。
 
@@ -25,9 +25,14 @@
 | クラス | 責務 |
 |---|---|
 | `ClaimContent` | 経費申請の内容（種別、金額、発生日、摘要、領収書の有無）。申請と再申請の入力に使用する。 |
+
+### 例外（`application.exception`）
+
+| クラス | 責務 |
+|---|---|
 | `ExpenseClaimNotFoundException` | 経費申請が存在しない（REQ-5-E1）。ユースケースの結果の一部である。 |
 
-プレゼンテーション層は、`application.usecase` だけを参照し、インタラクターを参照しません。この規則は `LayerDependencyTest` で検証します（`architecture.md`「1. 層構成」）。
+プレゼンテーション層は、アプリケーション層のうち `application.usecase` と `application.exception` を参照し、`application.interactor` を参照しません（D-071）。この規則は `LayerDependencyTest` で検証します（`architecture.md`「1. 層構成」）。
 
 ### インタラクター（`application.interactor`）
 

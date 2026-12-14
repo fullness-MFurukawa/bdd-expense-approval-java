@@ -1,4 +1,4 @@
-package jp.co.fullness.expense.infrastructure;
+package jp.co.fullness.expense.infrastructure.initializer;
 
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;

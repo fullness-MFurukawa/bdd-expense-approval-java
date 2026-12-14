@@ -1,4 +1,4 @@
-package jp.co.fullness.expense.infrastructure;
+package jp.co.fullness.expense.infrastructure.entity;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -63,7 +63,7 @@ public class ExpenseClaimEntity {
 	protected ExpenseClaimEntity() {
 	}
 
-	static ExpenseClaimEntity from(ExpenseClaim claim) {
+	public static ExpenseClaimEntity from(ExpenseClaim claim) {
 		ExpenseClaimEntity entity = new ExpenseClaimEntity();
 		entity.id = claim.id().value();
 		entity.applicantId = claim.applicantId().value();
@@ -81,7 +81,7 @@ public class ExpenseClaimEntity {
 	/**
 	 * 保存された内容から経費申請を復元する。検証と承認ルートの決定は行わない。
 	 */
-	ExpenseClaim toDomain() {
+	public ExpenseClaim toDomain() {
 		return ExpenseClaim.restore(new ExpenseClaimId(id), new EmployeeId(applicantId), type, new Money(amount),
 				incurredOn, description, receiptAttached, status, new ApprovalRoute(List.copyOf(approvalRoute)),
 				approvedRoles);

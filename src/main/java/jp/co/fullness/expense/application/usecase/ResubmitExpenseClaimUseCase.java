@@ -17,7 +17,7 @@ public interface ResubmitExpenseClaimUseCase {
 	 * @param operatorId 操作する社員の識別子
 	 * @param content 経費申請の内容
 	 * @return 処理の後の経費申請
-	 * @throws ExpenseClaimNotFoundException 経費申請が存在しない場合
+	 * @throws jp.co.fullness.expense.application.exception.ExpenseClaimNotFoundException 経費申請が存在しない場合
 	 * @throws jp.co.fullness.expense.domain.exception.OperationNotAllowedException 操作を受け付けない場合
 	 * @throws jp.co.fullness.expense.domain.exception.ClaimRejectedException 再申請を受け付けない場合
 	 */

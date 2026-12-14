@@ -1,4 +1,4 @@
-package jp.co.fullness.expense.presentation;
+package jp.co.fullness.expense.presentation.controller;
 
 import java.net.URI;
 import java.util.UUID;
@@ -23,6 +23,8 @@ import jp.co.fullness.expense.application.usecase.WithdrawExpenseClaimUseCase;
 import jp.co.fullness.expense.domain.model.EmployeeId;
 import jp.co.fullness.expense.domain.model.ExpenseClaim;
 import jp.co.fullness.expense.domain.model.ExpenseClaimId;
+import jp.co.fullness.expense.presentation.request.ClaimContentRequest;
+import jp.co.fullness.expense.presentation.response.ExpenseClaimResponse;
 
 /**
  * 申請 API（presentation.md「2. API」）。

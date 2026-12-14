@@ -1,4 +1,4 @@
-package jp.co.fullness.expense.infrastructure;
+package jp.co.fullness.expense.infrastructure.entity;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -22,7 +22,7 @@ public class EmployeeEntity {
 	protected EmployeeEntity() {
 	}
 
-	static EmployeeEntity from(Employee employee) {
+	public static EmployeeEntity from(Employee employee) {
 		EmployeeEntity entity = new EmployeeEntity();
 		entity.id = employee.id().value();
 		entity.supervisorId = valueOf(employee.supervisorId());
@@ -31,7 +31,7 @@ public class EmployeeEntity {
 		return entity;
 	}
 
-	Employee toDomain() {
+	public Employee toDomain() {
 		return new Employee(new EmployeeId(id), idOf(supervisorId), idOf(departmentHeadId), accountingStaff);
 	}
 

@@ -1,4 +1,4 @@
-package jp.co.fullness.expense.application.usecase;
+package jp.co.fullness.expense.application.exception;
 
 import jp.co.fullness.expense.domain.model.ExpenseClaimId;
 

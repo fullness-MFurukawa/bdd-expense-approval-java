@@ -1,4 +1,4 @@
-package jp.co.fullness.expense.presentation;
+package jp.co.fullness.expense.presentation.response;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -18,7 +18,7 @@ public record ExpenseClaimResponse(UUID id, String applicantId, ExpenseType type
 		String description, boolean receiptAttached, ClaimStatus status, List<ApproverRole> approvalRoute,
 		ApproverRole nextApprover) {
 
-	static ExpenseClaimResponse from(ExpenseClaim claim) {
+	public static ExpenseClaimResponse from(ExpenseClaim claim) {
 		return new ExpenseClaimResponse(claim.id().value(), claim.applicantId().value(), claim.type(),
 				claim.amount().value(), claim.incurredOn(), claim.description(), claim.receiptAttached(),
 				claim.status(), claim.approvalRoute().roles(), claim.nextApprover().orElse(null));

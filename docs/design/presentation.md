@@ -4,16 +4,18 @@
 
 ## 1. 構成
 
-プレゼンテーション層のクラスは、`jp.co.fullness.expense.presentation` に配置します。
+プレゼンテーション層のクラスは、`jp.co.fullness.expense.presentation` の配下に、クラスの種類ごとに分けて配置します（D-071）。
 
-プレゼンテーション層は、アプリケーション層のうち `application.usecase`（7つのユースケースのインターフェース、`ClaimContent`、`ExpenseClaimNotFoundException`）だけを参照し、実装のインタラクターは参照しません（D-069、D-070）。
+プレゼンテーション層は、アプリケーション層のうち `application.usecase`（7つのユースケースのインターフェース、`ClaimContent`）と `application.exception`（`ExpenseClaimNotFoundException`）を参照し、`application.interactor` を参照しません（D-069、D-070、D-071）。
 
-| クラス | 責務 |
-|---|---|
-| `ExpenseClaimController` | 申請 API の要求を受け取り、ユースケースを呼び出す。7つのユースケースのインターフェース（`SubmitExpenseClaimUseCase` など）を受け取る |
-| `ClaimContentRequest` | 申請と再申請の要求の本文。入力の形式を検証する |
-| `ExpenseClaimResponse` | 応答の本文 |
-| `ApiExceptionHandler` | 例外を Problem Details（RFC 9457）に変換する |
+| パッケージ | クラス | 責務 |
+|---|---|---|
+| `presentation.controller` | `ExpenseClaimController` | 申請 API の要求を受け取り、ユースケースを呼び出す。7つのユースケースのインターフェース（`SubmitExpenseClaimUseCase` など）を受け取る |
+| `presentation.request` | `ClaimContentRequest` | 申請と再申請の要求の本文。入力の形式を検証する |
+| `presentation.response` | `ExpenseClaimResponse` | 応答の本文 |
+| `presentation.handler` | `ApiExceptionHandler` | 例外を Problem Details（RFC 9457）に変換する |
+
+要求の本文の変換（`ClaimContentRequest.toContent`）と、応答の本文の作成（`ExpenseClaimResponse.from`）は、`presentation.controller` から呼び出すため、`public` とします（D-071）。
 
 ## 2. API
 

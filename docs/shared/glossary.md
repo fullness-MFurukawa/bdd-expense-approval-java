@@ -1,8 +1,10 @@
 # 対訳表
 
-ユビキタス言語（日本語）と、実装名の対応を定めます。クラス名、属性名、メソッド名、列挙の値は、この表に従って記述します。表に無い用語が必要になった場合は、名前を付ける前に確認してください。
+ユビキタス言語の用語と、実装名の対応を定めます。クラス名、属性名、メソッド名、列挙の値は、この表に従って記述します。表に無い名前が必要になった場合は、名前を付ける前に確認してください。
 
-「ユビキタス言語」「分類」「備考」の列は、実装言語に依存しません。「Java」の列には、このプロジェクトでの実装名を記述します。
+用語の意味は、ユビキタス言語（`ubiquitous-language.md`）に記述し、この文書には記述しません。新しい用語が必要になった場合や、用語の意味を変更する必要が生じた場合は、ユビキタス言語への追加または変更を先に確認してください。
+
+「ユビキタス言語」の列には、ユビキタス言語の用語を記述します。この列の「—」は、実装のために設けた名前で、対応する用語がないことを表します。「Java」の列には、このプロジェクトでの実装名を記述します。「備考」の列には、実装に関する事項（型の扱い、処理の委譲、対応するフローなど）だけを記述します。
 
 ## ドメインモデル
 
@@ -13,11 +15,11 @@
 | 経費の種別 | 値オブジェクト（列挙） | `ExpenseType` | |
 | 経費申請の状態 | 値オブジェクト（列挙） | `ClaimStatus` | |
 | 承認者の役割 | 値オブジェクト（列挙） | `ApproverRole` | |
-| 承認ルート | 値オブジェクト | `ApprovalRoute` | 承認者の役割を、承認の順序で保持する。 |
-| 承認ルートの決定 | ドメインサービス | `ApprovalRoutePolicy` | 金額と種別から承認ルートを決定する。 |
-| 申請の検証 | ドメインサービス | `SubmissionPolicy` | 申請と再申請の内容を、定められた順序で検証する。 |
-| 受け付けない理由 | 値オブジェクト（列挙） | `RejectionReason` | 申請の検証で受け付けない理由と、通知する文面を保持する。 |
-| 社員の識別子 | 値オブジェクト | `EmployeeId` | 申請者を識別する。 |
+| 承認ルート | 値オブジェクト | `ApprovalRoute` | |
+| 承認ルートの決定 | ドメインサービス | `ApprovalRoutePolicy` | |
+| 申請の検証 | ドメインサービス | `SubmissionPolicy` | |
+| 受け付けない理由 | 値オブジェクト（列挙） | `RejectionReason` | 通知する文面を保持する。 |
+| 社員の識別子 | 値オブジェクト | `EmployeeId` | |
 
 ## 列挙の値
 
@@ -52,10 +54,10 @@
 | 領収書の有無 | `ExpenseClaim` | `receiptAttached` | `boolean` | |
 | 状態 | `ExpenseClaim` | `status` | `ClaimStatus` | |
 | 承認ルート | `ExpenseClaim` | `approvalRoute` | `ApprovalRoute` | |
-| 承認の記録 | `ExpenseClaim` | `approvedRoles` | `List<ApproverRole>` | 承認した役割を、承認の順序で保持する。 |
-| 金額（円） | `Money` | `value` | `long` | |
-| 識別子 | `EmployeeId` | `value` | `String` | |
-| 承認者の役割の並び | `ApprovalRoute` | `roles` | `List<ApproverRole>` | 承認の順序で保持する。 |
+| 承認の記録 | `ExpenseClaim` | `approvedRoles` | `List<ApproverRole>` | |
+| — | `Money` | `value` | `long` | 実装のために設けた。対応する用語はない。 |
+| — | `EmployeeId` | `value` | `String` | 実装のために設けた。対応する用語はない。 |
+| — | `ApprovalRoute` | `roles` | `List<ApproverRole>` | 承認の順序で保持する。実装のために設けた。対応する用語はない。 |
 | 文面 | `RejectionReason` | `message` | `String` | 要件定義の REQ-1-E1 から REQ-1-E4 の受け入れ基準の文面と、一字一句一致させる。 |
 | 受け付けない理由 | `ClaimRejectedException` | `reason` | `RejectionReason` | |
 
@@ -70,17 +72,17 @@
 | 取り下げる | `ExpenseClaim` | `withdraw` | 引数は、操作する社員（`EmployeeId`）。 | REQ-6 |
 | 精算する | `ExpenseClaim` | `settle` | 引数は、操作する承認者の役割（`ApproverRole`）。 | REQ-7 |
 | 次の承認者 | `ExpenseClaim` | `nextApprover` | 戻り値は、次の承認者の役割。次の承認者がいない場合は、値がないことを表す。 | REQ-2、REQ-5 |
-| 承認ルートを決定する | `ApprovalRoutePolicy` | `decide` | 引数は、種別（`ExpenseType`）、金額（`Money`）。戻り値は `ApprovalRoute`。 | REQ-1-B、REQ-1-A1 から REQ-1-A3、REQ-4-A1。基準額はこのクラスにまとめる。 |
-| 申請の内容を検証する | `SubmissionPolicy` | `validate` | 引数は、金額（`Money`）、発生日（`LocalDate`）、領収書の有無（`boolean`）、申請日（`LocalDate`）。戻り値はなし。受け付けない場合は `ClaimRejectedException` を送出する。 | REQ-1-E1 から REQ-1-E4、REQ-4-E3。検証の順序はこのクラスにまとめる。 |
-| 次の承認者を求める | `ApprovalRoute` | `nextApprover` | 引数は、承認の記録（`List<ApproverRole>`）。戻り値は `Optional<ApproverRole>`。承認ルートのすべての役割が承認した場合は空。 | REQ-2。`ExpenseClaim.nextApprover` は、この処理に委ねる。 |
-| 金額が上回る | `Money` | `isGreaterThan` | 引数は、比べる金額（`Money`）。戻り値は `boolean`。 | 基準額との比較に使用する。「以下」は、この結果の否定で表す。 |
+| 承認ルートの決定 | `ApprovalRoutePolicy` | `decide` | 引数は、種別（`ExpenseType`）、金額（`Money`）。戻り値は `ApprovalRoute`。 | REQ-1-B、REQ-1-A1 から REQ-1-A3、REQ-4-A1。基準額はこのクラスにまとめる。 |
+| 申請の検証 | `SubmissionPolicy` | `validate` | 引数は、金額（`Money`）、発生日（`LocalDate`）、領収書の有無（`boolean`）、申請日（`LocalDate`）。戻り値はなし。受け付けない場合は `ClaimRejectedException` を送出する。 | REQ-1-E1 から REQ-1-E4、REQ-4-E3。検証の順序はこのクラスにまとめる。 |
+| 次の承認者 | `ApprovalRoute` | `nextApprover` | 引数は、承認の記録（`List<ApproverRole>`）。戻り値は `Optional<ApproverRole>`。承認ルートのすべての役割が承認した場合は空。 | REQ-2。`ExpenseClaim.nextApprover` は、この処理に委ねる。 |
+| — | `Money` | `isGreaterThan` | 引数は、比べる金額（`Money`）。戻り値は `boolean`。 | 基準額との比較に使用する。「以下」は、この結果の否定で表す。実装のために設けた。対応する用語はない。 |
 
 ## 例外
 
 | ユビキタス言語 | Java | 備考 |
 |---|---|---|
-| 申請を受け付けない | `ClaimRejectedException` | 申請または再申請の内容が、検証で受け付けられない。受け付けない理由（`RejectionReason`）を保持する。 |
-| 操作を受け付けない | `OperationNotAllowedException` | 操作そのものが許可されない（次の承認者でない、状態が異なる、申請者本人でない）。文面は保持しない。 |
+| 申請を受け付けない | `ClaimRejectedException` | 受け付けない理由（`RejectionReason`）を保持する。 |
+| 操作を受け付けない | `OperationNotAllowedException` | 文面は保持しない。 |
 
 ## ステップ定義
 

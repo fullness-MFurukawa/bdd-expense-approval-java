@@ -13,6 +13,7 @@
 | `docs/design/domain.md` | ドメイン層の設計 |
 | `docs/design/decisions.md` | 設計判断の記録 |
 | `docs/design/images/` | アーキテクチャ図、クラス図などの画像 |
+| `docs/shared/ubiquitous-language.md` | ユビキタス言語（業務担当者と開発者が共有する用語と、その意味） |
 | `docs/shared/glossary.md` | 対訳表（要件定義の用語と、設計の実装名を対応づける） |
 | `docs/work/tasks.md` | 実装タスク |
 | `features/` | .feature |

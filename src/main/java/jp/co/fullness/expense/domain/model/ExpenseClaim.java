@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import jp.co.fullness.expense.domain.exception.OperationNotAllowedException;
 import jp.co.fullness.expense.domain.service.ApprovalRoutePolicy;
 import jp.co.fullness.expense.domain.service.SubmissionPolicy;
 
@@ -67,11 +68,17 @@ public class ExpenseClaim {
 	/**
 	 * 承認する（REQ-2）。
 	 *
-	 * <p>REQ-2-E1、REQ-2-E2 の規則は、段階5でシナリオと一緒に実装する。
-	 *
 	 * @param approverRole 操作する承認者の役割
+	 * @throws OperationNotAllowedException 承認待ちの状態でない場合（REQ-2-E2）、
+	 *         または操作する承認者が次の承認者でない場合（REQ-2-E1）
 	 */
 	public void approve(ApproverRole approverRole) {
+		if (status != ClaimStatus.PENDING_APPROVAL) {
+			throw new OperationNotAllowedException();
+		}
+		if (!nextApprover().equals(Optional.of(approverRole))) {
+			throw new OperationNotAllowedException();
+		}
 		approvedRoles.add(approverRole);
 		if (nextApprover().isEmpty()) {
 			status = ClaimStatus.APPROVED;

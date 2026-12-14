@@ -8,6 +8,8 @@ import java.util.Optional;
 import io.cucumber.java.ja.ならば;
 import io.cucumber.java.ja.もし;
 import io.cucumber.java.ja.前提;
+import jp.co.fullness.expense.domain.exception.OperationNotAllowedException;
+import jp.co.fullness.expense.domain.model.ApprovalRoute;
 import jp.co.fullness.expense.domain.model.ApproverRole;
 import jp.co.fullness.expense.domain.model.ClaimStatus;
 import jp.co.fullness.expense.domain.model.EmployeeId;
@@ -33,6 +35,8 @@ public class ExpenseClaimSteps {
 	private LocalDate today;
 	/** 経費申請 */
 	private ExpenseClaim claim;
+	/** 操作を受け付けなかった場合の例外 */
+	private OperationNotAllowedException operationNotAllowed;
 
 	@前提("今日は {日付} である")
 	public void todayIs(LocalDate today) {
@@ -41,14 +45,26 @@ public class ExpenseClaimSteps {
 
 	@前提("申請者が {金額} の {種別} を申請した")
 	public void applicantSubmitted(Money amount, ExpenseType type) {
-		// シナリオに記述のない発生日には、申請が受け付けられる値として今日の日付を与える
-		claim = ExpenseClaim.submit(APPLICANT_ID, type, amount, today, DEFAULT_DESCRIPTION,
-				DEFAULT_RECEIPT_ATTACHED, today);
+		submit(amount, type);
+	}
+
+	@もし("申請者が {金額} の {種別} を申請する")
+	public void applicantSubmits(Money amount, ExpenseType type) {
+		submit(amount, type);
+	}
+
+	@前提("{役割}が経費申請を承認した")
+	public void approverApproved(ApproverRole role) {
+		claim.approve(role);
 	}
 
 	@もし("{役割}が経費申請を承認する")
 	public void approverApproves(ApproverRole role) {
-		claim.approve(role);
+		try {
+			claim.approve(role);
+		} catch (OperationNotAllowedException e) {
+			operationNotAllowed = e;
+		}
 	}
 
 	@ならば("経費申請は承認済みになる")
@@ -58,6 +74,36 @@ public class ExpenseClaimSteps {
 
 	@ならば("経費申請は{役割}の承認待ちになる")
 	public void claimIsPendingApprovalBy(ApproverRole role) {
+		assertPendingApprovalBy(role);
+	}
+
+	@ならば("承認ルートは {承認ルート} になる")
+	public void approvalRouteIs(ApprovalRoute route) {
+		assertThat(claim.approvalRoute()).isEqualTo(route);
+	}
+
+	@ならば("承認は受け付けられない")
+	public void approvalIsNotAllowed() {
+		assertThat(operationNotAllowed).isNotNull();
+	}
+
+	@ならば("経費申請は{役割}の承認待ちのままである")
+	public void claimRemainsPendingApprovalBy(ApproverRole role) {
+		assertPendingApprovalBy(role);
+	}
+
+	@ならば("経費申請は承認済みのままである")
+	public void claimRemainsApproved() {
+		assertThat(claim.status()).isEqualTo(ClaimStatus.APPROVED);
+	}
+
+	private void submit(Money amount, ExpenseType type) {
+		// シナリオに記述のない発生日には、申請が受け付けられる値として今日の日付を与える
+		claim = ExpenseClaim.submit(APPLICANT_ID, type, amount, today, DEFAULT_DESCRIPTION,
+				DEFAULT_RECEIPT_ATTACHED, today);
+	}
+
+	private void assertPendingApprovalBy(ApproverRole role) {
 		assertThat(claim.status()).isEqualTo(ClaimStatus.PENDING_APPROVAL);
 		assertThat(claim.nextApprover()).isEqualTo(Optional.of(role));
 	}

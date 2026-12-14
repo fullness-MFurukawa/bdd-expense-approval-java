@@ -93,6 +93,12 @@
 | もし | {役割}が経費申請を承認する | `approverApproves` |
 | ならば | 経費申請は承認済みになる | `claimIsApproved` |
 | ならば | 経費申請は{役割}の承認待ちになる | `claimIsPendingApprovalBy` |
+| もし | 申請者が {金額} の {種別} を申請する | `applicantSubmits` |
+| ならば | 承認ルートは {承認ルート} になる | `approvalRouteIs` |
+| 前提 | {役割}が経費申請を承認した | `approverApproved` |
+| ならば | 承認は受け付けられない | `approvalIsNotAllowed` |
+| ならば | 経費申請は{役割}の承認待ちのままである | `claimRemainsPendingApprovalBy` |
+| ならば | 経費申請は承認済みのままである | `claimRemainsApproved` |
 
 ### パラメータ型
 
@@ -104,3 +110,4 @@
 | {金額} | 「10,000円」の形。カンマは省略できる。マイナスの符号を許す。 | `Money` | `money` |
 | {種別} | 交通費、会議費、備品、交際費 | `ExpenseType` | `expenseType` |
 | {役割} | 上長、部門長、経理 | `ApproverRole` | `approverRole` |
+| {承認ルート} | 役割（上長、部門長、経理）を承認の順序に並べ、読点「、」で区切ったもの。例：「上長、部門長、経理」 | `ApprovalRoute` | `approvalRoute` |

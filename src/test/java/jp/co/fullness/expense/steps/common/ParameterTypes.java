@@ -1,9 +1,11 @@
 package jp.co.fullness.expense.steps.common;
 
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.Map;
 
 import io.cucumber.java.ParameterType;
+import jp.co.fullness.expense.domain.model.ApprovalRoute;
 import jp.co.fullness.expense.domain.model.ApproverRole;
 import jp.co.fullness.expense.domain.model.ExpenseType;
 import jp.co.fullness.expense.domain.model.Money;
@@ -56,5 +58,13 @@ public class ParameterTypes {
 	@ParameterType(name = "役割", value = "上長|部門長|経理")
 	public ApproverRole approverRole(String name) {
 		return APPROVER_ROLES.get(name);
+	}
+
+	/**
+	 * 「上長、部門長、経理」の形の承認ルートを変換する。役割を承認の順序に並べ、読点で区切る。
+	 */
+	@ParameterType(name = "承認ルート", value = "(?:上長|部門長|経理)(?:、(?:上長|部門長|経理))*")
+	public ApprovalRoute approvalRoute(String names) {
+		return new ApprovalRoute(Arrays.stream(names.split("、")).map(APPROVER_ROLES::get).toList());
 	}
 }

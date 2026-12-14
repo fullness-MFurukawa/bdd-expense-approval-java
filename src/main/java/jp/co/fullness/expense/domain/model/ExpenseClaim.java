@@ -1,0 +1,145 @@
+package jp.co.fullness.expense.domain.model;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * 経費申請。申請の内容、状態、承認ルート、承認の記録を保持する集約ルート。
+ */
+public class ExpenseClaim {
+
+	/** 申請者 */
+	private EmployeeId applicantId;
+	/** 種別 */
+	private ExpenseType type;
+	/** 金額 */
+	private Money amount;
+	/** 発生日 */
+	private LocalDate incurredOn;
+	/** 摘要 */
+	private String description;
+	/** 領収書の有無 */
+	private boolean receiptAttached;
+	/** 状態 */
+	private ClaimStatus status;
+	/** 承認ルート */
+	private ApprovalRoute approvalRoute;
+	/** 承認の記録（承認した役割を、承認の順序で保持する） */
+	private List<ApproverRole> approvedRoles;
+
+	private ExpenseClaim(EmployeeId applicantId, ExpenseType type, Money amount, LocalDate incurredOn,
+			String description, boolean receiptAttached, ClaimStatus status, ApprovalRoute approvalRoute,
+			List<ApproverRole> approvedRoles) {
+		this.applicantId = applicantId;
+		this.type = type;
+		this.amount = amount;
+		this.incurredOn = incurredOn;
+		this.description = description;
+		this.receiptAttached = receiptAttached;
+		this.status = status;
+		this.approvalRoute = approvalRoute;
+		this.approvedRoles = approvedRoles;
+	}
+
+	/**
+	 * 申請する（REQ-1）。
+	 *
+	 * @return 承認待ちの経費申請
+	 */
+	public static ExpenseClaim submit(EmployeeId applicantId, ExpenseType type, Money amount,
+			LocalDate incurredOn, String description, boolean receiptAttached, LocalDate submittedOn) {
+		throw new UnsupportedOperationException("未実装：申請する");
+	}
+
+	/**
+	 * 承認する（REQ-2）。
+	 *
+	 * @param approverRole 操作する承認者の役割
+	 */
+	public void approve(ApproverRole approverRole) {
+		throw new UnsupportedOperationException("未実装：承認する");
+	}
+
+	/**
+	 * 差し戻す（REQ-3）。
+	 *
+	 * @param approverRole 操作する承認者の役割
+	 */
+	public void sendBack(ApproverRole approverRole) {
+		throw new UnsupportedOperationException("未実装：差し戻す");
+	}
+
+	/**
+	 * 修正して再申請する（REQ-4）。
+	 *
+	 * @param operatorId 操作する社員
+	 */
+	public void resubmit(EmployeeId operatorId, ExpenseType type, Money amount, LocalDate incurredOn,
+			String description, boolean receiptAttached, LocalDate resubmittedOn) {
+		throw new UnsupportedOperationException("未実装：修正して再申請する");
+	}
+
+	/**
+	 * 取り下げる（REQ-6）。
+	 *
+	 * @param operatorId 操作する社員
+	 */
+	public void withdraw(EmployeeId operatorId) {
+		throw new UnsupportedOperationException("未実装：取り下げる");
+	}
+
+	/**
+	 * 精算する（REQ-7）。
+	 *
+	 * @param approverRole 操作する承認者の役割
+	 */
+	public void settle(ApproverRole approverRole) {
+		throw new UnsupportedOperationException("未実装：精算する");
+	}
+
+	/**
+	 * 次の承認者（REQ-2、REQ-5）。
+	 *
+	 * @return 次の承認者の役割。次の承認者がいない場合は空
+	 */
+	public Optional<ApproverRole> nextApprover() {
+		throw new UnsupportedOperationException("未実装：次の承認者");
+	}
+
+	public EmployeeId applicantId() {
+		return applicantId;
+	}
+
+	public ExpenseType type() {
+		return type;
+	}
+
+	public Money amount() {
+		return amount;
+	}
+
+	public LocalDate incurredOn() {
+		return incurredOn;
+	}
+
+	public String description() {
+		return description;
+	}
+
+	public boolean receiptAttached() {
+		return receiptAttached;
+	}
+
+	public ClaimStatus status() {
+		return status;
+	}
+
+	public ApprovalRoute approvalRoute() {
+		return approvalRoute;
+	}
+
+	public List<ApproverRole> approvedRoles() {
+		return approvedRoles;
+	}
+}

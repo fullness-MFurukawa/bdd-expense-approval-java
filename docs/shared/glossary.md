@@ -53,6 +53,11 @@
 | 状態 | `ExpenseClaim` | `status` | `ClaimStatus` | |
 | 承認ルート | `ExpenseClaim` | `approvalRoute` | `ApprovalRoute` | |
 | 承認の記録 | `ExpenseClaim` | `approvedRoles` | `List<ApproverRole>` | 承認した役割を、承認の順序で保持する。 |
+| 金額（円） | `Money` | `value` | `long` | |
+| 識別子 | `EmployeeId` | `value` | `String` | |
+| 承認者の役割の並び | `ApprovalRoute` | `roles` | `List<ApproverRole>` | 承認の順序で保持する。 |
+| 文面 | `RejectionReason` | `message` | `String` | 要件定義の REQ-1-E1 から REQ-1-E4 の受け入れ基準の文面と、一字一句一致させる。 |
+| 受け付けない理由 | `ClaimRejectedException` | `reason` | `RejectionReason` | |
 
 ## 処理
 

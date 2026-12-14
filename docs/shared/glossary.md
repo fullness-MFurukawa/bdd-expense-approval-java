@@ -80,7 +80,7 @@
 
 ## ステップ定義
 
-ステップ定義は、テスト側の `jp.co.fullness.expense.steps.domain` に配置します。
+ステップ定義は、テスト側の `jp.co.fullness.expense.steps.domain` の `ExpenseClaimSteps` に配置します。
 
 | 種別 | ステップ文 | メソッド名 |
 |---|---|---|
@@ -89,3 +89,14 @@
 | もし | {役割}が経費申請を承認する | `approverApproves` |
 | ならば | 経費申請は承認済みになる | `claimIsApproved` |
 | ならば | 経費申請は{役割}の承認待ちになる | `claimIsPendingApprovalBy` |
+
+### パラメータ型
+
+パラメータ型は、テスト側の `jp.co.fullness.expense.steps.common` の `ParameterTypes` に配置します。ドメイン層と申請 API のステップ定義で共通に使用します。種別と役割の日本語の名称は、「列挙の値」の表に従って変換します。
+
+| パラメータ型 | 受け付ける文字列 | 変換後の型 | メソッド名 |
+|---|---|---|---|
+| {日付} | 「2027年9月15日」の形。月と日は1桁または2桁。 | `LocalDate` | `date` |
+| {金額} | 「10,000円」の形。カンマは省略できる。マイナスの符号を許す。 | `Money` | `money` |
+| {種別} | 交通費、会議費、備品、交際費 | `ExpenseType` | `expenseType` |
+| {役割} | 上長、部門長、経理 | `ApproverRole` | `approverRole` |

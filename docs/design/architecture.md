@@ -36,6 +36,7 @@ jp.co.fullness.expense
 jp.co.fullness.expense
 ├── DomainCucumberTest        ドメイン層に対して .feature を実行する起動クラス
 └── steps
+    ├── common                ドメイン層と申請 API のステップ定義で共通に使用するパラメータ型
     ├── domain                ドメイン層に対するステップ定義（段階3から段階5）
     └── api                   申請 API に対するステップ定義（段階6）
 ```

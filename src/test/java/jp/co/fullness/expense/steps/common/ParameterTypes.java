@@ -1,0 +1,60 @@
+package jp.co.fullness.expense.steps.common;
+
+import java.time.LocalDate;
+import java.util.Map;
+
+import io.cucumber.java.ParameterType;
+import jp.co.fullness.expense.domain.model.ApproverRole;
+import jp.co.fullness.expense.domain.model.ExpenseType;
+import jp.co.fullness.expense.domain.model.Money;
+
+/**
+ * ステップ文のパラメータ型。ドメイン層と申請 API のステップ定義で共通に使用する。
+ *
+ * <p>日本語の名称と列挙の値の対応は、対訳表（docs/shared/glossary.md）の「列挙の値」に従う。
+ */
+public class ParameterTypes {
+
+	private static final Map<String, ExpenseType> EXPENSE_TYPES = Map.of(
+			"交通費", ExpenseType.TRANSPORTATION,
+			"会議費", ExpenseType.MEETING,
+			"備品", ExpenseType.EQUIPMENT,
+			"交際費", ExpenseType.ENTERTAINMENT);
+
+	private static final Map<String, ApproverRole> APPROVER_ROLES = Map.of(
+			"上長", ApproverRole.SUPERVISOR,
+			"部門長", ApproverRole.DEPARTMENT_HEAD,
+			"経理", ApproverRole.ACCOUNTING);
+
+	/**
+	 * 「2027年9月15日」の形の日付を変換する。
+	 */
+	@ParameterType(name = "日付", value = "(\\d{4})年(\\d{1,2})月(\\d{1,2})日")
+	public LocalDate date(String year, String month, String day) {
+		return LocalDate.of(Integer.parseInt(year), Integer.parseInt(month), Integer.parseInt(day));
+	}
+
+	/**
+	 * 「10,000円」の形の金額を変換する。カンマとマイナスの符号を許す。
+	 */
+	@ParameterType(name = "金額", value = "(-?[\\d,]+)円")
+	public Money money(String amount) {
+		return new Money(Long.parseLong(amount.replace(",", "")));
+	}
+
+	/**
+	 * 経費の種別を変換する。
+	 */
+	@ParameterType(name = "種別", value = "交通費|会議費|備品|交際費")
+	public ExpenseType expenseType(String name) {
+		return EXPENSE_TYPES.get(name);
+	}
+
+	/**
+	 * 承認者の役割を変換する。
+	 */
+	@ParameterType(name = "役割", value = "上長|部門長|経理")
+	public ApproverRole approverRole(String name) {
+		return APPROVER_ROLES.get(name);
+	}
+}

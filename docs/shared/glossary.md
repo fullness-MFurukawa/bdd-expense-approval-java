@@ -208,8 +208,33 @@
 | ならば | 精算は受け付けられない | `settlementIsNotAllowed` |
 | ならば | 経費申請は精算済みのままである | `claimRemainsSettled` |
 | ならば | その操作は受け付けられない | `operationIsNotAllowed` |
+| 前提 | 経理部門に {担当者} と {担当者} がいる | `accountingStaffExist` |
+| 前提 | 経理部門の {担当者} が {金額} の {種別} を申請した | `accountingStaffSubmitted` |
+| もし | 経理部門の {担当者} が経費申請を承認する | `accountingStaffApproves` |
+| もし | 経理部門の {担当者} が経費申請を差し戻す | `accountingStaffSendsBack` |
+| もし | 経理部門の {担当者} が経費申請を精算する | `accountingStaffSettles` |
+| もし | 申請者が経費申請を承認する | `applicantApproves` |
+| もし | 役割のない社員が経費申請を承認する | `employeeWithoutRoleApproves` |
+| もし | 申請者が経費申請を差し戻す | `applicantSendsBack` |
+| もし | 役割のない社員が経費申請を差し戻す | `employeeWithoutRoleSendsBack` |
+| もし | 申請者が経費申請を精算する | `applicantSettles` |
+| もし | 申請者が {入力項目} を入力せずに申請する | `applicantSubmitsWithout` |
+| もし | 申請者が 摘要 を空にして申請する | `applicantSubmitsWithEmptyDescription` |
+| もし | 申請者が 種別 に {word} を指定して申請する | `applicantSubmitsWithUndefinedType` |
+| もし | 申請者が 金額 {金額}、摘要 を空にして申請する | `applicantSubmitsWithAmountAndEmptyDescription` |
+| ならば | 申請は入力の形式の誤りのため受け付けられない | `submissionIsRejectedForInvalidInput` |
+| もし | 申請者が {入力項目} を入力せずに再申請する | `applicantResubmitsWithout` |
+| ならば | 再申請は入力の形式の誤りのため受け付けられない | `resubmissionIsRejectedForInvalidInput` |
+| 前提 | 申請者が次の内容で申請した: | `applicantSubmittedWithContent` |
+| もし | 経費申請を参照する | `findsClaim` |
+| ならば | 次の内容が表示される: | `claimIsDisplayed` |
+| ならば | 申請の際に通知された識別子が表示される | `identifierIsDisplayed` |
+| もし | 登録されていない経費申請を参照する | `findsUnregisteredClaim` |
+| ならば | 経費申請が存在しないことが通知される | `claimNotFoundIsNotified` |
 
 「再申請は受け付けられる」は、受け付けられたことに加えて、経費申請が上長の承認待ちであることを照合します。「再申請は{受け付けない理由}ため受け付けられない」は、受け付けない理由に加えて、経費申請が差戻しのままであることを照合します。シナリオアウトラインの行ごとに、続く「かつ」のステップを変えられないためです。
+
+「経理部門に {担当者} と {担当者} がいる」から「経費申請が存在しないことが通知される」までのステップは、社員の区別または申請 API が必要なため、`@api` のシナリオだけで使用し、申請 API に対するステップ定義（`ExpenseClaimApiSteps`）だけに実装します。「申請は入力の形式の誤りのため受け付けられない」は、経費申請が登録されていないことも照合します（D-067）。
 
 「その操作は受け付けられない」は、操作の種類によらず、操作を受け付けない例外（`OperationNotAllowedException`）が保持されていることだけを照合します。「もし <操作>」の行ごとに操作が変わるシナリオアウトラインで使用します。
 
@@ -227,3 +252,5 @@
 | {領収書} | あり、なし | `boolean` | `receiptAttached` |
 | {受け付けない理由} | 金額が下限に満たない、発生日が未来の日付である、申請期限を過ぎている、領収書が添付されていない | `RejectionReason` | `rejectionReason` |
 | {文面} | 「」で囲んだ文字列。例：「金額は1円以上で入力してください。」 | `String`（「」の中だけ） | `message` |
+| {担当者} | 「担当者」に英大文字1字を続けたもの。例：「担当者A」 | `String` | `accountingStaff` |
+| {入力項目} | 種別、金額、発生日、摘要、領収書の有無 | `String` | `inputItem` |

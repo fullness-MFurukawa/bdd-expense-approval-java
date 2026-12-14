@@ -7,12 +7,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.client.RestClient;
 
+import io.cucumber.datatable.DataTable;
 import io.cucumber.java.Before;
 import io.cucumber.java.ja.ならば;
 import io.cucumber.java.ja.もし;
@@ -27,6 +29,7 @@ import jp.co.fullness.expense.domain.model.Money;
 import jp.co.fullness.expense.domain.model.RejectionReason;
 import jp.co.fullness.expense.domain.repository.EmployeeRepository;
 import jp.co.fullness.expense.infrastructure.ExpenseClaimJpaRepository;
+import jp.co.fullness.expense.steps.common.ParameterTypes;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -49,8 +52,25 @@ public class ExpenseClaimApiSteps {
 	private static final EmployeeId DEPARTMENT_HEAD_ID = new EmployeeId("department-head");
 	/** 経理部門の担当者 */
 	private static final EmployeeId ACCOUNTING_ID = new EmployeeId("accounting");
-	/** 申請者でない社員 */
+	/** 申請者でない社員。経費申請に対して役割のない社員として使用する */
 	private static final EmployeeId OTHER_EMPLOYEE_ID = new EmployeeId("other-employee");
+	/** 経理部門の担当者（担当者A、担当者B など）の識別子の接頭辞 */
+	private static final String ACCOUNTING_STAFF_ID_PREFIX = "accounting-";
+
+	/** 状態の日本語の名称（対訳表「列挙の値」） */
+	private static final Map<String, ClaimStatus> CLAIM_STATUSES = Map.of(
+			"承認待ち", ClaimStatus.PENDING_APPROVAL,
+			"承認済み", ClaimStatus.APPROVED,
+			"差戻し", ClaimStatus.RETURNED,
+			"取下げ済み", ClaimStatus.WITHDRAWN,
+			"精算済み", ClaimStatus.SETTLED);
+	/** 入力項目と、要求の本文の項目名 */
+	private static final Map<String, String> INPUT_ITEMS = Map.of(
+			"種別", "type",
+			"金額", "amount",
+			"発生日", "incurredOn",
+			"摘要", "description",
+			"領収書の有無", "receiptAttached");
 
 	/** シナリオに記述のない金額に与える値 */
 	private static final Money DEFAULT_AMOUNT = new Money(1_000);
@@ -66,11 +86,15 @@ public class ExpenseClaimApiSteps {
 	private final TestClock clock;
 	private final EmployeeRepository employeeRepository;
 	private final ExpenseClaimJpaRepository expenseClaimJpaRepository;
+	/** 表の値の変換に使用する */
+	private final ParameterTypes parameterTypes = new ParameterTypes();
 
 	/** 今日の日付 */
 	private LocalDate today;
 	/** 経費申請の識別子 */
 	private String claimId;
+	/** 申請の際に通知された識別子 */
+	private String submittedClaimId;
 	/** 最後の応答の状態コード */
 	private int lastStatus;
 	/** 最後の応答の本文 */
@@ -322,6 +346,172 @@ public class ExpenseClaimApiSteps {
 		assertNotAllowed();
 	}
 
+
+	// ---- 段階6で追加したステップ（申請 API に対してだけ実行する） ----
+
+	@前提("経理部門に {担当者} と {担当者} がいる")
+	public void accountingStaffExist(String first, String second) {
+		// 上長と部門長は、申請者と同じ社員とする
+		for (String staff : List.of(first, second)) {
+			employeeRepository.save(new Employee(accountingStaffId(staff), SUPERVISOR_ID, DEPARTMENT_HEAD_ID, true));
+		}
+	}
+
+	@前提("経理部門の {担当者} が {金額} の {種別} を申請した")
+	public void accountingStaffSubmitted(String staff, Money amount, ExpenseType type) {
+		// シナリオに記述のない発生日には、申請が受け付けられる値として今日の日付を与える
+		submit(accountingStaffId(staff), content(type, amount, today, DEFAULT_RECEIPT_ATTACHED));
+		assertSucceeded();
+	}
+
+	@もし("経理部門の {担当者} が経費申請を承認する")
+	public void accountingStaffApproves(String staff) {
+		operate("/approval", accountingStaffId(staff));
+	}
+
+	@もし("経理部門の {担当者} が経費申請を差し戻す")
+	public void accountingStaffSendsBack(String staff) {
+		operate("/send-back", accountingStaffId(staff));
+	}
+
+	@もし("経理部門の {担当者} が経費申請を精算する")
+	public void accountingStaffSettles(String staff) {
+		operate("/settlement", accountingStaffId(staff));
+	}
+
+	@もし("申請者が経費申請を承認する")
+	public void applicantApproves() {
+		operate("/approval", APPLICANT_ID);
+	}
+
+	@もし("役割のない社員が経費申請を承認する")
+	public void employeeWithoutRoleApproves() {
+		operate("/approval", OTHER_EMPLOYEE_ID);
+	}
+
+	@もし("申請者が経費申請を差し戻す")
+	public void applicantSendsBack() {
+		operate("/send-back", APPLICANT_ID);
+	}
+
+	@もし("役割のない社員が経費申請を差し戻す")
+	public void employeeWithoutRoleSendsBack() {
+		operate("/send-back", OTHER_EMPLOYEE_ID);
+	}
+
+	@もし("申請者が経費申請を精算する")
+	public void applicantSettles() {
+		operate("/settlement", APPLICANT_ID);
+	}
+
+	@もし("申請者が {入力項目} を入力せずに申請する")
+	public void applicantSubmitsWithout(String item) {
+		submit(APPLICANT_ID, contentWithout(item));
+	}
+
+	@もし("申請者が 摘要 を空にして申請する")
+	public void applicantSubmitsWithEmptyDescription() {
+		Map<String, Object> content = defaultContent();
+		content.put("description", "");
+		submit(APPLICANT_ID, content);
+	}
+
+	@もし("申請者が 種別 に {word} を指定して申請する")
+	public void applicantSubmitsWithUndefinedType(String type) {
+		Map<String, Object> content = defaultContent();
+		content.put("type", type);
+		submit(APPLICANT_ID, content);
+	}
+
+	@もし("申請者が 金額 {金額}、摘要 を空にして申請する")
+	public void applicantSubmitsWithAmountAndEmptyDescription(Money amount) {
+		Map<String, Object> content = defaultContent();
+		content.put("amount", amount.value());
+		content.put("description", "");
+		submit(APPLICANT_ID, content);
+	}
+
+	@ならば("申請は入力の形式の誤りのため受け付けられない")
+	public void submissionIsRejectedForInvalidInput() {
+		assertThat(lastStatus).isEqualTo(400);
+		// 経費申請が登録されていないことを確かめる。申請 API には一覧を取得する手段がないため、保存された件数を見る
+		assertThat(expenseClaimJpaRepository.count()).isZero();
+	}
+
+	@もし("申請者が {入力項目} を入力せずに再申請する")
+	public void applicantResubmitsWithout(String item) {
+		resubmit(APPLICANT_ID, contentWithout(item));
+	}
+
+	@ならば("再申請は入力の形式の誤りのため受け付けられない")
+	public void resubmissionIsRejectedForInvalidInput() {
+		assertThat(lastStatus).isEqualTo(400);
+	}
+
+	@前提("申請者が次の内容で申請した:")
+	public void applicantSubmittedWithContent(DataTable table) {
+		Map<String, String> values = table.asMap();
+		submit(APPLICANT_ID, content(
+				parameterTypes.expenseType(values.get("種別")),
+				parameterTypes.money(values.get("金額").replace("円", "")),
+				date(values.get("発生日")),
+				values.get("摘要"),
+				parameterTypes.receiptAttached(values.get("領収書"))));
+		assertSucceeded();
+	}
+
+	@もし("経費申請を参照する")
+	public void findsClaim() {
+		send(restClient.get().uri(BASE_PATH + "/{id}", claimId).retrieve().toEntity(String.class));
+	}
+
+	@ならば("次の内容が表示される:")
+	public void claimIsDisplayed(DataTable table) {
+		Map<String, String> expected = table.asMap();
+		assertThat(lastStatus).isEqualTo(200);
+		assertThat(expected.get("申請者")).isEqualTo("申請者");
+		assertThat(lastBody.get("applicantId").asString()).isEqualTo(APPLICANT_ID.value());
+		assertThat(lastBody.get("type").asString())
+				.isEqualTo(parameterTypes.expenseType(expected.get("種別")).name());
+		assertThat(lastBody.get("amount").asLong())
+				.isEqualTo(parameterTypes.money(expected.get("金額").replace("円", "")).value());
+		assertThat(lastBody.get("incurredOn").asString()).isEqualTo(date(expected.get("発生日")).toString());
+		assertThat(lastBody.get("description").asString()).isEqualTo(expected.get("摘要"));
+		assertThat(lastBody.get("receiptAttached").asBoolean())
+				.isEqualTo(parameterTypes.receiptAttached(expected.get("領収書")));
+		assertThat(lastBody.get("status").asString()).isEqualTo(CLAIM_STATUSES.get(expected.get("状態")).name());
+		assertThat(lastBody.get("approvalRoute").valueStream().map(JsonNode::asString).toList())
+				.isEqualTo(parameterTypes.approvalRoute(expected.get("承認ルート")).roles().stream()
+						.map(Enum::name).toList());
+		assertThat(lastBody.get("nextApprover").asString())
+				.isEqualTo(parameterTypes.approverRole(expected.get("次の承認者")).name());
+	}
+
+	@ならば("申請の際に通知された識別子が表示される")
+	public void identifierIsDisplayed() {
+		assertThat(lastStatus).isEqualTo(200);
+		assertThat(lastBody.get("id").asString()).isEqualTo(submittedClaimId);
+	}
+
+	@もし("登録されていない経費申請を参照する")
+	public void findsUnregisteredClaim() {
+		claimId = UUID.randomUUID().toString();
+		findsClaim();
+	}
+
+	@ならば("経費申請が存在しないことが通知される")
+	public void claimNotFoundIsNotified() {
+		assertThat(lastStatus).isEqualTo(404);
+	}
+
+	/**
+	 * 「2027年9月10日」の形の日付を変換する。
+	 */
+	private LocalDate date(String text) {
+		String[] parts = text.split("[年月日]");
+		return parameterTypes.date(parts[0], parts[1], parts[2]);
+	}
+
 	/**
 	 * 役割に対応するシナリオの社員を選ぶ。承認できるかどうかは、申請 API に任せる。
 	 */
@@ -339,24 +529,53 @@ public class ExpenseClaimApiSteps {
 	}
 
 	private void submit(ExpenseType type, Money amount, LocalDate incurredOn, boolean receiptAttached) {
+		submit(APPLICANT_ID, content(type, amount, incurredOn, receiptAttached));
+	}
+
+	private void submit(EmployeeId applicantId, Map<String, Object> content) {
 		send(restClient.post().uri(BASE_PATH)
-				.header(EMPLOYEE_ID_HEADER, APPLICANT_ID.value())
+				.header(EMPLOYEE_ID_HEADER, applicantId.value())
 				.contentType(MediaType.APPLICATION_JSON)
-				.body(content(type, amount, incurredOn, receiptAttached))
+				.body(content)
 				.retrieve().toEntity(String.class));
 		if (lastStatus == 201) {
 			claimId = lastBody.get("id").asString();
+			submittedClaimId = claimId;
 		}
 	}
 
 	private void resubmit(EmployeeId operatorId, ExpenseType type, Money amount, LocalDate incurredOn,
 			boolean receiptAttached) {
 		// シナリオに記述のない発生日には、再申請が受け付けられる値として今日の日付を与える
+		resubmit(operatorId, content(type, amount, incurredOn, receiptAttached));
+	}
+
+	private void resubmit(EmployeeId operatorId, Map<String, Object> content) {
 		send(restClient.post().uri(BASE_PATH + "/{id}/resubmission", claimId)
 				.header(EMPLOYEE_ID_HEADER, operatorId.value())
 				.contentType(MediaType.APPLICATION_JSON)
-				.body(content(type, amount, incurredOn, receiptAttached))
+				.body(content)
 				.retrieve().toEntity(String.class));
+	}
+
+	/**
+	 * シナリオに記述のない項目に、申請が受け付けられる値を与えた本文を作る。
+	 */
+	private Map<String, Object> defaultContent() {
+		return content(DEFAULT_TYPE, DEFAULT_AMOUNT, today, DEFAULT_RECEIPT_ATTACHED);
+	}
+
+	private Map<String, Object> contentWithout(String item) {
+		Map<String, Object> content = defaultContent();
+		content.remove(INPUT_ITEMS.get(item));
+		return content;
+	}
+
+	/**
+	 * 担当者A、担当者B などに対応する社員の識別子を返す。ヘッダーで送るため、英数字だけにする（例：accounting-a）。
+	 */
+	private static EmployeeId accountingStaffId(String staff) {
+		return new EmployeeId(ACCOUNTING_STAFF_ID_PREFIX + staff.substring(staff.length() - 1).toLowerCase());
 	}
 
 	private void operate(String action, EmployeeId operatorId) {
@@ -374,11 +593,16 @@ public class ExpenseClaimApiSteps {
 
 	private Map<String, Object> content(ExpenseType type, Money amount, LocalDate incurredOn,
 			boolean receiptAttached) {
+		return content(type, amount, incurredOn, DEFAULT_DESCRIPTION, receiptAttached);
+	}
+
+	private Map<String, Object> content(ExpenseType type, Money amount, LocalDate incurredOn, String description,
+			boolean receiptAttached) {
 		Map<String, Object> content = new LinkedHashMap<>();
 		content.put("type", type.name());
 		content.put("amount", amount.value());
 		content.put("incurredOn", incurredOn.toString());
-		content.put("description", DEFAULT_DESCRIPTION);
+		content.put("description", description);
 		content.put("receiptAttached", receiptAttached);
 		return content;
 	}

@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import jakarta.validation.Valid;
 import jp.co.fullness.expense.application.ExpenseClaimService;
 import jp.co.fullness.expense.domain.model.EmployeeId;
 import jp.co.fullness.expense.domain.model.ExpenseClaim;
@@ -36,7 +37,7 @@ public class ExpenseClaimController {
 
 	@PostMapping
 	public ResponseEntity<ExpenseClaimResponse> submit(@RequestHeader(EMPLOYEE_ID_HEADER) String employeeId,
-			@RequestBody ClaimContentRequest request) {
+			@Valid @RequestBody ClaimContentRequest request) {
 		ExpenseClaim claim = service.submit(new EmployeeId(employeeId), request.toContent());
 		return ResponseEntity.created(URI.create(BASE_PATH + "/" + claim.id().value()))
 				.body(ExpenseClaimResponse.from(claim));
@@ -55,7 +56,7 @@ public class ExpenseClaimController {
 
 	@PostMapping("/{id}/resubmission")
 	public ExpenseClaimResponse resubmit(@RequestHeader(EMPLOYEE_ID_HEADER) String employeeId,
-			@PathVariable UUID id, @RequestBody ClaimContentRequest request) {
+			@PathVariable UUID id, @Valid @RequestBody ClaimContentRequest request) {
 		return ExpenseClaimResponse.from(
 				service.resubmit(new ExpenseClaimId(id), new EmployeeId(employeeId), request.toContent()));
 	}

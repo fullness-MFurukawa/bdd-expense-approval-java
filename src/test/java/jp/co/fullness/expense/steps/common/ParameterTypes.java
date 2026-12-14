@@ -98,4 +98,20 @@ public class ParameterTypes {
 	public String message(String message) {
 		return message;
 	}
+
+	/**
+	 * シナリオで使用する経理部門の担当者（担当者A、担当者B など）を変換する。文字列のまま返す。
+	 */
+	@ParameterType(name = "担当者", value = "担当者[A-Z]")
+	public String accountingStaff(String name) {
+		return name;
+	}
+
+	/**
+	 * 経費申請の内容の入力項目を変換する。文字列のまま返す。
+	 */
+	@ParameterType(name = "入力項目", value = "種別|金額|発生日|摘要|領収書の有無")
+	public String inputItem(String name) {
+		return name;
+	}
 }

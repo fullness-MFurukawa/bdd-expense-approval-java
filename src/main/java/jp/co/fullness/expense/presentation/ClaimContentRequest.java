@@ -2,6 +2,8 @@ package jp.co.fullness.expense.presentation;
 
 import java.time.LocalDate;
 
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import jp.co.fullness.expense.application.ClaimContent;
 import jp.co.fullness.expense.domain.model.ExpenseType;
 import jp.co.fullness.expense.domain.model.Money;
@@ -9,7 +11,8 @@ import jp.co.fullness.expense.domain.model.Money;
 /**
  * 申請と再申請の要求の本文（経費申請の内容）。
  *
- * <p>入力の形式の検証（REQ-1-E5）は、タスク 6.6 でシナリオと一緒に実装する（D-022）。
+ * <p>入力の形式を検証する（REQ-1-E5、D-066）。5つの項目は必須とし、摘要は空を許さない。
+ * 規程にない種別は、本文を読み取る際に変換できず、入力の形式の誤りとなる。
  *
  * @param type 種別
  * @param amount 金額
@@ -17,8 +20,8 @@ import jp.co.fullness.expense.domain.model.Money;
  * @param description 摘要
  * @param receiptAttached 領収書の有無
  */
-public record ClaimContentRequest(ExpenseType type, Long amount, LocalDate incurredOn, String description,
-		Boolean receiptAttached) {
+public record ClaimContentRequest(@NotNull ExpenseType type, @NotNull Long amount, @NotNull LocalDate incurredOn,
+		@NotEmpty String description, @NotNull Boolean receiptAttached) {
 
 	ClaimContent toContent() {
 		return new ClaimContent(type, new Money(amount), incurredOn, description, receiptAttached);

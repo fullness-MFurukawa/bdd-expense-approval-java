@@ -8,6 +8,7 @@ import java.util.Optional;
 import io.cucumber.java.ja.ならば;
 import io.cucumber.java.ja.もし;
 import io.cucumber.java.ja.前提;
+import jp.co.fullness.expense.domain.exception.ClaimRejectedException;
 import jp.co.fullness.expense.domain.exception.OperationNotAllowedException;
 import jp.co.fullness.expense.domain.model.ApprovalRoute;
 import jp.co.fullness.expense.domain.model.ApproverRole;
@@ -16,6 +17,7 @@ import jp.co.fullness.expense.domain.model.EmployeeId;
 import jp.co.fullness.expense.domain.model.ExpenseClaim;
 import jp.co.fullness.expense.domain.model.ExpenseType;
 import jp.co.fullness.expense.domain.model.Money;
+import jp.co.fullness.expense.domain.model.RejectionReason;
 
 /**
  * 経費申請のステップ定義（ドメイン層）。
@@ -26,6 +28,8 @@ public class ExpenseClaimSteps {
 
 	/** 申請者 */
 	private static final EmployeeId APPLICANT_ID = new EmployeeId("applicant");
+	/** シナリオに記述のない種別に与える値 */
+	private static final ExpenseType DEFAULT_TYPE = ExpenseType.TRANSPORTATION;
 	/** シナリオに記述のない摘要に与える値 */
 	private static final String DEFAULT_DESCRIPTION = "業務のための経費";
 	/** シナリオに記述のない領収書の有無に与える値 */
@@ -35,6 +39,8 @@ public class ExpenseClaimSteps {
 	private LocalDate today;
 	/** 経費申請 */
 	private ExpenseClaim claim;
+	/** 申請を受け付けなかった場合の例外 */
+	private ClaimRejectedException claimRejected;
 	/** 操作を受け付けなかった場合の例外 */
 	private OperationNotAllowedException operationNotAllowed;
 
@@ -51,6 +57,16 @@ public class ExpenseClaimSteps {
 	@もし("申請者が {金額} の {種別} を申請する")
 	public void applicantSubmits(Money amount, ExpenseType type) {
 		submit(amount, type);
+	}
+
+	@もし("申請者が 発生日 {日付}、金額 {金額}、領収書 {領収書} で申請する")
+	public void applicantSubmitsWithDetails(LocalDate incurredOn, Money amount, Boolean receiptAttached) {
+		try {
+			claim = ExpenseClaim.submit(APPLICANT_ID, DEFAULT_TYPE, amount, incurredOn, DEFAULT_DESCRIPTION,
+					receiptAttached, today);
+		} catch (ClaimRejectedException e) {
+			claimRejected = e;
+		}
 	}
 
 	@前提("{役割}が経費申請を承認した")
@@ -95,6 +111,24 @@ public class ExpenseClaimSteps {
 	@ならば("経費申請は承認済みのままである")
 	public void claimRemainsApproved() {
 		assertThat(claim.status()).isEqualTo(ClaimStatus.APPROVED);
+	}
+
+	@ならば("申請は受け付けられる")
+	public void submissionIsAccepted() {
+		assertThat(claimRejected).isNull();
+		assertThat(claim.status()).isEqualTo(ClaimStatus.PENDING_APPROVAL);
+	}
+
+	@ならば("申請は{受け付けない理由}ため受け付けられない")
+	public void submissionIsRejectedBecause(RejectionReason reason) {
+		assertThat(claimRejected).isNotNull();
+		assertThat(claimRejected.reason()).isEqualTo(reason);
+	}
+
+	@ならば("{文面}と通知される")
+	public void messageIsNotified(String message) {
+		assertThat(claimRejected).isNotNull();
+		assertThat(claimRejected.reason().message()).isEqualTo(message);
 	}
 
 	private void submit(Money amount, ExpenseType type) {

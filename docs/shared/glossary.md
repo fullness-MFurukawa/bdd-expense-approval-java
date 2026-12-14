@@ -99,10 +99,14 @@
 | ならば | 承認は受け付けられない | `approvalIsNotAllowed` |
 | ならば | 経費申請は{役割}の承認待ちのままである | `claimRemainsPendingApprovalBy` |
 | ならば | 経費申請は承認済みのままである | `claimRemainsApproved` |
+| もし | 申請者が 発生日 {日付}、金額 {金額}、領収書 {領収書} で申請する | `applicantSubmitsWithDetails` |
+| ならば | 申請は受け付けられる | `submissionIsAccepted` |
+| ならば | 申請は{受け付けない理由}ため受け付けられない | `submissionIsRejectedBecause` |
+| ならば | {文面}と通知される | `messageIsNotified` |
 
 ### パラメータ型
 
-パラメータ型は、テスト側の `jp.co.fullness.expense.steps.common` の `ParameterTypes` に配置します。ドメイン層と申請 API のステップ定義で共通に使用します。種別と役割の日本語の名称は、「列挙の値」の表に従って変換します。
+パラメータ型は、テスト側の `jp.co.fullness.expense.steps.common` の `ParameterTypes` に配置します。ドメイン層と申請 API のステップ定義で共通に使用します。種別、役割、受け付けない理由の日本語の名称は、「列挙の値」の表に従って変換します。
 
 | パラメータ型 | 受け付ける文字列 | 変換後の型 | メソッド名 |
 |---|---|---|---|
@@ -111,3 +115,6 @@
 | {種別} | 交通費、会議費、備品、交際費 | `ExpenseType` | `expenseType` |
 | {役割} | 上長、部門長、経理 | `ApproverRole` | `approverRole` |
 | {承認ルート} | 役割（上長、部門長、経理）を承認の順序に並べ、読点「、」で区切ったもの。例：「上長、部門長、経理」 | `ApprovalRoute` | `approvalRoute` |
+| {領収書} | あり、なし | `boolean` | `receiptAttached` |
+| {受け付けない理由} | 金額が下限に満たない、発生日が未来の日付である、申請期限を過ぎている、領収書が添付されていない | `RejectionReason` | `rejectionReason` |
+| {文面} | 「」で囲んだ文字列。例：「金額は1円以上で入力してください。」 | `String`（「」の中だけ） | `message` |

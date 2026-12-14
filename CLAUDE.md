@@ -56,6 +56,7 @@
 - アプリケーション層、インフラストラクチャ層、プレゼンテーション層、設定（`jp.co.fullness.expense.config`）では、Spring のアノテーションを使用する。
 - ドメインサービスには、ドメイン層の `@DomainService` を付ける。Spring への登録は、設定の `DomainServiceConfiguration` が行う。
 - アプリケーション層は、ユースケースのインターフェース（`application.usecase`）と、その実装であるインタラクター（`application.interactor`）に分ける。プレゼンテーション層は、`application.usecase` だけを参照する。
+- 1つのユースケースに、1つのインターフェースと1つのインタラクターを対応させる。インターフェースの処理は `execute` の1つだけとする。複数のインタラクターで共通の処理は、`application.interactor` の中の共通の部品とする。
 - Lombok は使用しない。
 - 層の依存は、`LayerDependencyTest`（ArchUnit）で検証する。層の規則を変更した場合は、同じ作業の中で `LayerDependencyTest` も更新する。
 

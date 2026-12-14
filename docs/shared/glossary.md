@@ -108,19 +108,28 @@
 
 ## アプリケーション層
 
-アプリケーション層のクラスは、ユースケースのインターフェース、入力、結果を `jp.co.fullness.expense.application.usecase` に、ユースケースの実装を `jp.co.fullness.expense.application.interactor` に配置します（D-069）。
+アプリケーション層のクラスは、ユースケースのインターフェース、入力、結果を `jp.co.fullness.expense.application.usecase` に、ユースケースの実装と、その共通の部品を `jp.co.fullness.expense.application.interactor` に配置します（D-069）。1つのユースケースに、1つのインターフェースと1つのインタラクターを対応させます（D-070）。
 
 | ユビキタス言語 | Java | 備考 |
 |---|---|---|
-| — | `ExpenseClaimUseCase` | 経費申請のユースケースのインターフェース（`usecase`）。実装のために設けた。対応する用語はない。 |
-| — | `ExpenseClaimInteractor` | `ExpenseClaimUseCase` の実装（`interactor`）。`@Service`、`@Transactional` を付ける。実装のために設けた。対応する用語はない。 |
-| 申請する | `ExpenseClaimUseCase.submit` | 引数は、操作する社員の識別子（`EmployeeId`）、経費申請の内容（`ClaimContent`）。戻り値は `ExpenseClaim`。 |
-| 承認する | `ExpenseClaimUseCase.approve` | 引数は、経費申請の識別子（`ExpenseClaimId`）、操作する社員の識別子。戻り値は `ExpenseClaim`。 |
-| 差し戻す | `ExpenseClaimUseCase.sendBack` | 引数と戻り値は、承認すると同じ。 |
-| 修正して再申請する | `ExpenseClaimUseCase.resubmit` | 引数は、経費申請の識別子、操作する社員の識別子、経費申請の内容。戻り値は `ExpenseClaim`。 |
-| 参照する | `ExpenseClaimUseCase.find` | 引数は、経費申請の識別子。戻り値は `ExpenseClaim`。 |
-| 取り下げる | `ExpenseClaimUseCase.withdraw` | 引数と戻り値は、承認すると同じ。 |
-| 精算する | `ExpenseClaimUseCase.settle` | 引数と戻り値は、承認すると同じ。 |
+| — | `SubmitExpenseClaimUseCase` | 申請するユースケースのインターフェース（`usecase`）。実装のために設けた。対応する用語はない。REQ-1 |
+| — | `ApproveExpenseClaimUseCase` | 承認するユースケースのインターフェース。REQ-2 |
+| — | `SendBackExpenseClaimUseCase` | 差し戻すユースケースのインターフェース。REQ-3 |
+| — | `ResubmitExpenseClaimUseCase` | 修正して再申請するユースケースのインターフェース。REQ-4 |
+| — | `FindExpenseClaimUseCase` | 参照するユースケースのインターフェース。REQ-5 |
+| — | `WithdrawExpenseClaimUseCase` | 取り下げるユースケースのインターフェース。REQ-6 |
+| — | `SettleExpenseClaimUseCase` | 精算するユースケースのインターフェース。REQ-7 |
+| — | `SubmitExpenseClaimInteractor` など | 各ユースケースの実装（`interactor`）。名前は、インターフェースの名前の `UseCase` を `Interactor` に替えたもの。`@Service`、`@Transactional` を付ける。実装のために設けた。対応する用語はない。 |
+| 申請する | `SubmitExpenseClaimUseCase.execute` | 引数は、操作する社員の識別子（`EmployeeId`）、経費申請の内容（`ClaimContent`）。戻り値は `ExpenseClaim`。 |
+| 承認する | `ApproveExpenseClaimUseCase.execute` | 引数は、経費申請の識別子（`ExpenseClaimId`）、操作する社員の識別子。戻り値は `ExpenseClaim`。 |
+| 差し戻す | `SendBackExpenseClaimUseCase.execute` | 引数と戻り値は、承認すると同じ。 |
+| 修正して再申請する | `ResubmitExpenseClaimUseCase.execute` | 引数は、経費申請の識別子、操作する社員の識別子、経費申請の内容。戻り値は `ExpenseClaim`。 |
+| 参照する | `FindExpenseClaimUseCase.execute` | 引数は、経費申請の識別子。戻り値は `ExpenseClaim`。 |
+| 取り下げる | `WithdrawExpenseClaimUseCase.execute` | 引数と戻り値は、承認すると同じ。 |
+| 精算する | `SettleExpenseClaimUseCase.execute` | 引数と戻り値は、承認すると同じ。 |
+| — | `ExpenseClaimFinder` | インタラクターの共通の部品（`interactor`、package-private）。経費申請を取得する（`find`）。存在しなければ `ExpenseClaimNotFoundException`。実装のために設けた。対応する用語はない。 |
+| — | `OperatorFinder` | インタラクターの共通の部品。操作する社員を取得する（`find`）。登録されていなければ `OperationNotAllowedException`。実装のために設けた。対応する用語はない。 |
+| — | `OperatorRoleFinder` | インタラクターの共通の部品。操作する社員の役割を取得する（`find`）。判定は `ApproverRoleResolver` が行う。役割なしなら `OperationNotAllowedException`。実装のために設けた。対応する用語はない。 |
 | 経費申請の内容 | `ClaimContent` | `record`（`usecase`）。種別、金額、発生日、摘要、領収書の有無を保持する。 |
 
 ## インフラストラクチャ層

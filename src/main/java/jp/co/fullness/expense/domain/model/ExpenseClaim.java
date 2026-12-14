@@ -1,13 +1,22 @@
 package jp.co.fullness.expense.domain.model;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+
+import jp.co.fullness.expense.domain.service.ApprovalRoutePolicy;
+import jp.co.fullness.expense.domain.service.SubmissionPolicy;
 
 /**
  * 経費申請。申請の内容、状態、承認ルート、承認の記録を保持する集約ルート。
  */
 public class ExpenseClaim {
+
+	/** 承認ルートの決定 */
+	private static final ApprovalRoutePolicy APPROVAL_ROUTE_POLICY = new ApprovalRoutePolicy();
+	/** 申請の検証 */
+	private static final SubmissionPolicy SUBMISSION_POLICY = new SubmissionPolicy();
 
 	/** 申請者 */
 	private EmployeeId applicantId;
@@ -49,16 +58,24 @@ public class ExpenseClaim {
 	 */
 	public static ExpenseClaim submit(EmployeeId applicantId, ExpenseType type, Money amount,
 			LocalDate incurredOn, String description, boolean receiptAttached, LocalDate submittedOn) {
-		throw new UnsupportedOperationException("未実装：申請する");
+		SUBMISSION_POLICY.validate(amount, incurredOn, receiptAttached, submittedOn);
+		ApprovalRoute approvalRoute = APPROVAL_ROUTE_POLICY.decide(type, amount);
+		return new ExpenseClaim(applicantId, type, amount, incurredOn, description, receiptAttached,
+				ClaimStatus.PENDING_APPROVAL, approvalRoute, new ArrayList<>());
 	}
 
 	/**
 	 * 承認する（REQ-2）。
 	 *
+	 * <p>REQ-2-E1、REQ-2-E2 の規則は、段階5でシナリオと一緒に実装する。
+	 *
 	 * @param approverRole 操作する承認者の役割
 	 */
 	public void approve(ApproverRole approverRole) {
-		throw new UnsupportedOperationException("未実装：承認する");
+		approvedRoles.add(approverRole);
+		if (nextApprover().isEmpty()) {
+			status = ClaimStatus.APPROVED;
+		}
 	}
 
 	/**
@@ -104,7 +121,7 @@ public class ExpenseClaim {
 	 * @return 次の承認者の役割。次の承認者がいない場合は空
 	 */
 	public Optional<ApproverRole> nextApprover() {
-		throw new UnsupportedOperationException("未実装：次の承認者");
+		return approvalRoute.nextApprover(approvedRoles);
 	}
 
 	public EmployeeId applicantId() {
@@ -140,6 +157,6 @@ public class ExpenseClaim {
 	}
 
 	public List<ApproverRole> approvedRoles() {
-		return approvedRoles;
+		return List.copyOf(approvedRoles);
 	}
 }

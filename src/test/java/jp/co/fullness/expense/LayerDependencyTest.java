@@ -1,0 +1,79 @@
+package jp.co.fullness.expense;
+
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.importer.ClassFileImporter;
+import com.tngtech.archunit.core.importer.ImportOption;
+
+/**
+ * 層の依存を検証する（architecture.md「1. 層構成」、D-055、D-059）。
+ *
+ * <p>検証の対象は、src/main のクラスだけとする。
+ */
+class LayerDependencyTest {
+
+	private static final String DOMAIN = "jp.co.fullness.expense.domain..";
+	private static final String APPLICATION = "jp.co.fullness.expense.application..";
+	private static final String INFRASTRUCTURE = "jp.co.fullness.expense.infrastructure..";
+	private static final String PRESENTATION = "jp.co.fullness.expense.presentation..";
+	private static final String CONFIG = "jp.co.fullness.expense.config..";
+
+	private static JavaClasses importedClasses;
+
+	@BeforeAll
+	static void importClasses() {
+		importedClasses = new ClassFileImporter()
+				.withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+				.importPackages("jp.co.fullness.expense");
+	}
+
+	@Test
+	void domainDoesNotDependOnSpringOrJpa() {
+		noClasses().that().resideInAPackage(DOMAIN)
+				.should().dependOnClassesThat()
+				.resideInAnyPackage("org.springframework..", "jakarta.persistence..", "org.hibernate..")
+				.as("ドメイン層は、Spring と JPA に依存しない")
+				.check(importedClasses);
+	}
+
+	@Test
+	void domainDoesNotDependOnOtherLayers() {
+		noClasses().that().resideInAPackage(DOMAIN)
+				.should().dependOnClassesThat()
+				.resideInAnyPackage(APPLICATION, INFRASTRUCTURE, PRESENTATION, CONFIG)
+				.as("ドメイン層は、他の層（アプリケーション層、インフラストラクチャ層、プレゼンテーション層、設定）に依存しない")
+				.check(importedClasses);
+	}
+
+	@Test
+	void domainDependsOnlyOnJavaStandardLibraryAndItself() {
+		classes().that().resideInAPackage(DOMAIN)
+				.should().onlyDependOnClassesThat()
+				.resideInAnyPackage("java..", DOMAIN)
+				.as("ドメイン層は、Java の標準ライブラリと、ドメイン層自身だけに依存する")
+				.check(importedClasses);
+	}
+
+	@Test
+	void applicationDoesNotDependOnInfrastructureOrPresentation() {
+		noClasses().that().resideInAPackage(APPLICATION)
+				.should().dependOnClassesThat()
+				.resideInAnyPackage(INFRASTRUCTURE, PRESENTATION)
+				.as("アプリケーション層は、インフラストラクチャ層とプレゼンテーション層に依存しない")
+				.check(importedClasses);
+	}
+
+	@Test
+	void presentationDoesNotDependOnInfrastructure() {
+		noClasses().that().resideInAPackage(PRESENTATION)
+				.should().dependOnClassesThat()
+				.resideInAPackage(INFRASTRUCTURE)
+				.as("プレゼンテーション層は、インフラストラクチャ層に依存しない")
+				.check(importedClasses);
+	}
+}

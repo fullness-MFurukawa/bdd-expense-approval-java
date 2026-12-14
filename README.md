@@ -31,4 +31,81 @@
 
 ## 実行方法
 
-（段階3で追加します。）
+Java 21 が必要です。コマンドは、プロジェクトの直下で実行します（Windows では `gradlew.bat` を使用します）。
+
+### テストを実行する
+
+すべてのテスト（ドメイン層に対するシナリオ、申請 API に対するシナリオ、層の依存の検証）を実行します。
+
+```bash
+./gradlew cleanTest test
+```
+
+`cleanTest` は、前回の結果を消して、テストを必ず実行し直すために指定します。結果は `build/reports/tests/test/index.html` で確認できます。
+
+一部だけを実行する場合は、起動クラスを `--tests` で指定します。
+
+```bash
+# ドメイン層に対するシナリオだけ（@api のシナリオを除く）
+./gradlew cleanTest test --tests jp.co.fullness.expense.DomainCucumberTest
+
+# 申請 API に対するシナリオだけ（すべてのシナリオ）
+./gradlew cleanTest test --tests jp.co.fullness.expense.ApiCucumberTest
+
+# 層の依存の検証だけ
+./gradlew cleanTest test --tests jp.co.fullness.expense.LayerDependencyTest
+```
+
+### アプリケーションを起動する
+
+```bash
+./gradlew bootRun
+```
+
+`http://localhost:8080` で申請 API が起動します。データベースはメモリ上の H2 であり、停止すると内容は消えます。停止するには、Ctrl+C を押します。
+
+起動の際に、次のサンプルの社員が登録されます。
+
+| 社員の識別子 | 役割 |
+|---|---|
+| `E001` | 申請者（上長は `E002`、部門長は `E003`） |
+| `E002` | 上長 |
+| `E003` | 部門長 |
+| `E004` | 経理部門の担当者 |
+
+### 申請と参照の例
+
+社員 `E001` で、今日の日付を発生日として、10,000円の交通費を申請します。操作する社員は、ヘッダー `X-Employee-Id` で指定します。
+
+発生日には、日本時間での今日以前の日付を指定してください。アプリケーションは日本時間で今日の日付を判定するため、`$(date +%F)` が日本時間より先の日付を返す環境では、申請を受け付けません。
+
+```bash
+curl -i -X POST http://localhost:8080/api/expense-claims \
+  -H "Content-Type: application/json" \
+  -H "X-Employee-Id: E001" \
+  -d "{\"type\":\"TRANSPORTATION\",\"amount\":10000,\"incurredOn\":\"$(date +%F)\",\"description\":\"業務のための経費\",\"receiptAttached\":true}"
+```
+
+申請を受け付けると、`201` と、経費申請を参照する URL（`Location` ヘッダー）が返ります。
+
+```
+HTTP/1.1 201
+Location: /api/expense-claims/9e49a84f-bfc2-456b-b798-ccc8b9e85e3b
+
+{"id":"9e49a84f-bfc2-456b-b798-ccc8b9e85e3b","applicantId":"E001","type":"TRANSPORTATION","amount":10000,"incurredOn":"2026-12-14","description":"業務のための経費","receiptAttached":true,"status":"PENDING_APPROVAL","approvalRoute":["SUPERVISOR"],"nextApprover":"SUPERVISOR"}
+```
+
+返された識別子を指定して、経費申請を参照します。
+
+```bash
+curl http://localhost:8080/api/expense-claims/9e49a84f-bfc2-456b-b798-ccc8b9e85e3b
+```
+
+続けて、上長（`E002`）が承認する場合は、次のように実行します。
+
+```bash
+curl -X POST http://localhost:8080/api/expense-claims/9e49a84f-bfc2-456b-b798-ccc8b9e85e3b/approval \
+  -H "X-Employee-Id: E002"
+```
+
+識別子は、申請のたびに異なります。API の一覧と、失敗の応答は、`docs/design/presentation.md` を参照してください。

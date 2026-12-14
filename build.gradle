@@ -37,6 +37,9 @@ dependencies {
 	// 申請 API に対して .feature を実行する際に、Spring Boot を起動する（D-052）
 	testImplementation 'io.cucumber:cucumber-spring'
 	testImplementation 'org.junit.platform:junit-platform-suite'
+
+	// 層の依存を検証する（LayerDependencyTest、D-068）
+	testImplementation 'com.tngtech.archunit:archunit:1.5.1'
 }
 
 tasks.named('test') {

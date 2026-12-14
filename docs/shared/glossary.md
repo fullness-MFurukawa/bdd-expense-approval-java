@@ -163,6 +163,7 @@
 | ユビキタス言語 | Java | 備考 |
 |---|---|---|
 | — | `ApiCucumberTest` | 申請 API に対して .feature を実行する起動クラス（`jp.co.fullness.expense`）。実装のために設けた。対応する用語はない。 |
+| — | `LayerDependencyTest` | 層の依存を検証するテスト（`jp.co.fullness.expense`、ArchUnit）。規則のメソッド名は `architecture.md`「1. 層構成」に従う。実装のために設けた。対応する用語はない。 |
 | — | `CucumberSpringConfiguration` | Spring Boot を空いているポートで起動する設定（`steps.api`）。実装のために設けた。対応する用語はない。 |
 | — | `TestClock` | シナリオの中で日付を設定できる時計（`steps.api`）。日付は `setToday` で設定する。実装のために設けた。対応する用語はない。 |
 

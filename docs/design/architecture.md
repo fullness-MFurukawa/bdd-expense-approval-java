@@ -21,7 +21,17 @@
 
 ドメインサービスには、ドメイン層で定義したアノテーション `@DomainService` を付けます。このアノテーションは Spring に依存しません。設定（`config`）の `DomainServiceConfiguration` が、`@DomainService` が付いたクラスを Spring に登録します。
 
-層の依存を自動で検証するかどうか（ArchUnit）は、タスク 6.7 で判断します。
+層の依存は、ArchUnit を使用したテスト `LayerDependencyTest` で検証します（D-068）。検証の対象は `src/main` のクラスだけです。規則は次の5つです。
+
+| 規則 | メソッド名 |
+|---|---|
+| ドメイン層は、Spring と JPA に依存しない | `domainDoesNotDependOnSpringOrJpa` |
+| ドメイン層は、他の層（アプリケーション層、インフラストラクチャ層、プレゼンテーション層、設定）に依存しない | `domainDoesNotDependOnOtherLayers` |
+| ドメイン層は、Java の標準ライブラリと、ドメイン層自身だけに依存する | `domainDependsOnlyOnJavaStandardLibraryAndItself` |
+| アプリケーション層は、インフラストラクチャ層とプレゼンテーション層に依存しない | `applicationDoesNotDependOnInfrastructureOrPresentation` |
+| プレゼンテーション層は、インフラストラクチャ層に依存しない | `presentationDoesNotDependOnInfrastructure` |
+
+層の規則を変更した場合は、`LayerDependencyTest` も同じ作業の中で更新します。
 
 ## 2. パッケージ構成
 
@@ -44,6 +54,7 @@ jp.co.fullness.expense
 jp.co.fullness.expense
 ├── DomainCucumberTest        ドメイン層に対して .feature を実行する起動クラス（@api のシナリオを除く）
 ├── ApiCucumberTest           申請 API に対して .feature を実行する起動クラス
+├── LayerDependencyTest       層の依存を検証するテスト（ArchUnit）
 └── steps
     ├── common                ドメイン層と申請 API のステップ定義で共通に使用するパラメータ型
     ├── domain                ドメイン層に対するステップ定義（段階3から段階5）

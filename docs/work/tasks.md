@@ -6,8 +6,8 @@
 
 ## 段階1：規程から要件とシナリオを導く
 
-- [ ] 1.1 規程（`../requirements/regulation.md`）と要件定義（`../requirements/requirements.md`）のユースケース記述を照らし、受け入れ基準を記述するために判断が必要な箇所を一覧にし、確認する
-- [ ] 1.2 確定した内容を、要件定義（`../requirements/requirements.md`）の受け入れ基準に、フローの番号ごとに記述する
+- [x] 1.1 規程（`../requirements/regulation.md`）と要件定義（`../requirements/requirements.md`）のユースケース記述を照らし、受け入れ基準を記述するために判断が必要な箇所を一覧にし、確認する
+- [x] 1.2 確定した内容を、要件定義（`../requirements/requirements.md`）の受け入れ基準に、フローの番号ごとに記述する
 - [ ] 1.3 Background と、最初のシナリオ（REQ-1-B と REQ-2-B、REQ-1-A1 の境界値）を `features/expense_approval.feature` に記述する
 
 ## 段階2：設計と対訳表

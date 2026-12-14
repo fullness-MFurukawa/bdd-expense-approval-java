@@ -1,27 +1,82 @@
 # 対訳表
 
-ユビキタス言語（日本語）と、実装名の対応を定めます。クラス名、属性名、メソッド名は、この表に従って記述します。表に無い用語が必要になった場合は、名前を付ける前に確認してください。
+ユビキタス言語（日本語）と、実装名の対応を定めます。クラス名、属性名、メソッド名、列挙の値は、この表に従って記述します。表に無い用語が必要になった場合は、名前を付ける前に確認してください。
 
-「ユビキタス言語」「分類」「備考」の列は、実装言語に依存しません。言語ごとの実装名は、それぞれの列に記述します。
-
-この文書は段階2で作成します。現時点ではひな型です。
+「ユビキタス言語」「分類」「備考」の列は、実装言語に依存しません。「Java」の列には、このプロジェクトでの実装名を記述します。
 
 ## ドメインモデル
 
-| ユビキタス言語 | 分類 | Java | C# | 備考 |
-|---|---|---|---|---|
+| ユビキタス言語 | 分類 | Java | 備考 |
+|---|---|---|---|
+| 経費申請 | エンティティ（集約ルート） | `ExpenseClaim` | 申請の内容、状態、承認ルート、承認の記録を保持する。 |
+| 金額 | 値オブジェクト | `Money` | 円単位の整数を保持する。下限の検証は行わない（申請の検証で扱う）。 |
+| 経費の種別 | 値オブジェクト（列挙） | `ExpenseType` | |
+| 経費申請の状態 | 値オブジェクト（列挙） | `ClaimStatus` | |
+| 承認者の役割 | 値オブジェクト（列挙） | `ApproverRole` | |
+| 承認ルート | 値オブジェクト | `ApprovalRoute` | 承認者の役割を、承認の順序で保持する。 |
+| 承認ルートの決定 | ドメインサービス | `ApprovalRoutePolicy` | 金額と種別から承認ルートを決定する。 |
+| 申請の検証 | ドメインサービス | `SubmissionPolicy` | 申請と再申請の内容を、定められた順序で検証する。 |
+| 受け付けない理由 | 値オブジェクト（列挙） | `RejectionReason` | 申請の検証で受け付けない理由と、通知する文面を保持する。 |
+| 社員の識別子 | 値オブジェクト | `EmployeeId` | 申請者を識別する。 |
+
+## 列挙の値
+
+| ユビキタス言語 | 所属 | Java |
+|---|---|---|
+| 交通費 | `ExpenseType` | `TRANSPORTATION` |
+| 会議費 | `ExpenseType` | `MEETING` |
+| 備品 | `ExpenseType` | `EQUIPMENT` |
+| 交際費 | `ExpenseType` | `ENTERTAINMENT` |
+| 承認待ち | `ClaimStatus` | `PENDING_APPROVAL` |
+| 差戻し | `ClaimStatus` | `RETURNED` |
+| 承認済み | `ClaimStatus` | `APPROVED` |
+| 精算済み | `ClaimStatus` | `SETTLED` |
+| 取下げ済み | `ClaimStatus` | `WITHDRAWN` |
+| 上長 | `ApproverRole` | `SUPERVISOR` |
+| 部門長 | `ApproverRole` | `DEPARTMENT_HEAD` |
+| 経理 | `ApproverRole` | `ACCOUNTING` |
 
 ## 属性
 
-| ユビキタス言語 | 所属 | Java | C# | 型 | 備考 |
-|---|---|---|---|---|---|
+| ユビキタス言語 | 所属 | Java | 型 | 備考 |
+|---|---|---|---|---|
+| 申請者 | `ExpenseClaim` | `applicantId` | `EmployeeId` | |
+| 種別 | `ExpenseClaim` | `type` | `ExpenseType` | |
+| 金額 | `ExpenseClaim` | `amount` | `Money` | |
+| 発生日 | `ExpenseClaim` | `incurredOn` | `LocalDate` | |
+| 摘要 | `ExpenseClaim` | `description` | `String` | |
+| 領収書の有無 | `ExpenseClaim` | `receiptAttached` | `boolean` | |
+| 状態 | `ExpenseClaim` | `status` | `ClaimStatus` | |
+| 承認ルート | `ExpenseClaim` | `approvalRoute` | `ApprovalRoute` | |
+| 承認の記録 | `ExpenseClaim` | `approvedRoles` | `List<ApproverRole>` | 承認した役割を、承認の順序で保持する。 |
 
 ## 処理
 
-| ユビキタス言語 | 所属 | Java | C# | 引数と戻り値 | 備考 |
-|---|---|---|---|---|---|
+| ユビキタス言語 | 所属 | Java | 引数と戻り値 | 備考 |
+|---|---|---|---|---|
+| 申請する | `ExpenseClaim` | `submit` | 引数は、申請者、種別、金額、発生日、摘要、領収書の有無、申請日。戻り値は、承認待ちの `ExpenseClaim`。 | 経費申請を生成する処理である。REQ-1 |
+| 承認する | `ExpenseClaim` | `approve` | 引数は、操作する承認者の役割（`ApproverRole`）。 | REQ-2 |
+| 差し戻す | `ExpenseClaim` | `sendBack` | 引数は、操作する承認者の役割（`ApproverRole`）。 | REQ-3 |
+| 修正して再申請する | `ExpenseClaim` | `resubmit` | 引数は、操作する社員（`EmployeeId`）、修正後の種別、金額、発生日、摘要、領収書の有無、再申請の日。 | REQ-4 |
+| 取り下げる | `ExpenseClaim` | `withdraw` | 引数は、操作する社員（`EmployeeId`）。 | REQ-6 |
+| 精算する | `ExpenseClaim` | `settle` | 引数は、操作する承認者の役割（`ApproverRole`）。 | REQ-7 |
+| 次の承認者 | `ExpenseClaim` | `nextApprover` | 戻り値は、次の承認者の役割。次の承認者がいない場合は、値がないことを表す。 | REQ-2、REQ-5 |
+
+## 例外
+
+| ユビキタス言語 | Java | 備考 |
+|---|---|---|
+| 申請を受け付けない | `ClaimRejectedException` | 申請または再申請の内容が、検証で受け付けられない。受け付けない理由（`RejectionReason`）を保持する。 |
+| 操作を受け付けない | `OperationNotAllowedException` | 操作そのものが許可されない（次の承認者でない、状態が異なる、申請者本人でない）。文面は保持しない。 |
 
 ## ステップ定義
 
+ステップ定義は、テスト側の `jp.co.fullness.expense.steps.domain` に配置します。
+
 | 種別 | ステップ文 | メソッド名 |
 |---|---|---|
+| 前提 | 今日は {日付} である | `todayIs` |
+| 前提 | 申請者が {金額} の {種別} を申請した | `applicantSubmitted` |
+| もし | {役割}が経費申請を承認する | `approverApproves` |
+| ならば | 経費申請は承認済みになる | `claimIsApproved` |
+| ならば | 経費申請は{役割}の承認待ちになる | `claimIsPendingApprovalBy` |

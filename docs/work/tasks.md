@@ -14,9 +14,9 @@
 
 - [ ] 2.1 層構成と依存の向きを `../design/architecture.md` に記述する。図は `../design/images/` に配置する
 - [ ] 2.2 シナリオからドメインモデルを導き、`../design/domain.md` に記述する。クラス図は `../design/images/` に配置する
-- [ ] 2.3 対訳表（`../shared/glossary.md`）を作成する
-- [ ] 2.4 設計判断を `../design/decisions.md` に記録する
-- [ ] 2.5 規約ファイル（`CLAUDE.md`）に、設計、命名、例外、ステップ定義の方針を追加する
+- [x] 2.3 対訳表（`../shared/glossary.md`）を作成する
+- [x] 2.4 設計判断を `../design/decisions.md` に記録する
+- [x] 2.5 規約ファイル（`CLAUDE.md`）に、設計、命名、例外、ステップ定義の方針を追加する
 
 ## 段階3：Java のプロジェクトとひな型
 

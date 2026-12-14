@@ -35,6 +35,10 @@
 | 上長 | `ApproverRole` | `SUPERVISOR` |
 | 部門長 | `ApproverRole` | `DEPARTMENT_HEAD` |
 | 経理 | `ApproverRole` | `ACCOUNTING` |
+| 金額が下限に満たない | `RejectionReason` | `AMOUNT_BELOW_MINIMUM` |
+| 発生日が未来の日付である | `RejectionReason` | `INCURRED_DATE_IN_FUTURE` |
+| 申請期限を過ぎている | `RejectionReason` | `DEADLINE_PASSED` |
+| 領収書が添付されていない | `RejectionReason` | `RECEIPT_REQUIRED` |
 
 ## 属性
 

@@ -16,6 +16,6 @@ public record Money(long value) {
 	 * @return この金額が、比べる金額を上回る場合は true
 	 */
 	public boolean isGreaterThan(Money other) {
-		throw new UnsupportedOperationException("未実装：金額が上回る");
+		return value > other.value;
 	}
 }

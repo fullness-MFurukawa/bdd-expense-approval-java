@@ -66,8 +66,8 @@
 | 経費申請の識別子 | `ExpenseClaim` | `id` | `ExpenseClaimId` | |
 | — | `ExpenseClaimId` | `value` | `UUID` | 実装のために設けた。対応する用語はない。 |
 | 社員の識別子 | `Employee` | `id` | `EmployeeId` | |
-| 上長 | `Employee` | `supervisorId` | `EmployeeId` | 上長である社員の識別子を保持する。 |
-| 部門長 | `Employee` | `departmentHeadId` | `EmployeeId` | 部門長である社員の識別子を保持する。 |
+| 上長 | `Employee` | `supervisorId` | `EmployeeId` | 上長である社員の識別子を保持する。上長がいない場合は `null` とする。 |
+| 部門長 | `Employee` | `departmentHeadId` | `EmployeeId` | 部門長である社員の識別子を保持する。部門長がいない場合は `null` とする。 |
 | 経理部門の担当者 | `Employee` | `accountingStaff` | `boolean` | 経理部門の担当者であるかどうかを保持する。 |
 | — | `Money` | `value` | `long` | 実装のために設けた。対応する用語はない。 |
 | — | `EmployeeId` | `value` | `String` | 実装のために設けた。対応する用語はない。 |

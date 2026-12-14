@@ -15,11 +15,8 @@ import jp.co.fullness.expense.domain.service.SubmissionPolicy;
  */
 public class ExpenseClaim {
 
-	/** 承認ルートの決定 */
-	private static final ApprovalRoutePolicy APPROVAL_ROUTE_POLICY = new ApprovalRoutePolicy();
-	/** 申請の検証 */
-	private static final SubmissionPolicy SUBMISSION_POLICY = new SubmissionPolicy();
-
+	/** 経費申請の識別子 */
+	private final ExpenseClaimId id;
 	/** 申請者 */
 	private EmployeeId applicantId;
 	/** 種別 */
@@ -39,9 +36,10 @@ public class ExpenseClaim {
 	/** 承認の記録（承認した役割を、承認の順序で保持する） */
 	private List<ApproverRole> approvedRoles;
 
-	private ExpenseClaim(EmployeeId applicantId, ExpenseType type, Money amount, LocalDate incurredOn,
-			String description, boolean receiptAttached, ClaimStatus status, ApprovalRoute approvalRoute,
-			List<ApproverRole> approvedRoles) {
+	private ExpenseClaim(ExpenseClaimId id, EmployeeId applicantId, ExpenseType type, Money amount,
+			LocalDate incurredOn, String description, boolean receiptAttached, ClaimStatus status,
+			ApprovalRoute approvalRoute, List<ApproverRole> approvedRoles) {
+		this.id = id;
 		this.applicantId = applicantId;
 		this.type = type;
 		this.amount = amount;
@@ -54,16 +52,34 @@ public class ExpenseClaim {
 	}
 
 	/**
-	 * 申請する（REQ-1）。
+	 * 申請する（REQ-1）。経費申請の識別子は、この処理の中で生成する。
 	 *
+	 * @param submissionPolicy 申請の検証
+	 * @param approvalRoutePolicy 承認ルートの決定
 	 * @return 承認待ちの経費申請
+	 * @throws ClaimRejectedException 申請の内容が検証で受け付けられない場合（REQ-1-E1 から REQ-1-E4）
 	 */
 	public static ExpenseClaim submit(EmployeeId applicantId, ExpenseType type, Money amount,
-			LocalDate incurredOn, String description, boolean receiptAttached, LocalDate submittedOn) {
-		SUBMISSION_POLICY.validate(amount, incurredOn, receiptAttached, submittedOn);
-		ApprovalRoute approvalRoute = APPROVAL_ROUTE_POLICY.decide(type, amount);
-		return new ExpenseClaim(applicantId, type, amount, incurredOn, description, receiptAttached,
-				ClaimStatus.PENDING_APPROVAL, approvalRoute, new ArrayList<>());
+			LocalDate incurredOn, String description, boolean receiptAttached, LocalDate submittedOn,
+			SubmissionPolicy submissionPolicy, ApprovalRoutePolicy approvalRoutePolicy) {
+		submissionPolicy.validate(amount, incurredOn, receiptAttached, submittedOn);
+		ApprovalRoute approvalRoute = approvalRoutePolicy.decide(type, amount);
+		return new ExpenseClaim(ExpenseClaimId.generate(), applicantId, type, amount, incurredOn, description,
+				receiptAttached, ClaimStatus.PENDING_APPROVAL, approvalRoute, new ArrayList<>());
+	}
+
+	/**
+	 * 保存された内容から経費申請を復元する。検証と承認ルートの決定は行わない。
+	 *
+	 * <p>リポジトリの実装からだけ使用する。
+	 *
+	 * @return 復元した経費申請
+	 */
+	public static ExpenseClaim restore(ExpenseClaimId id, EmployeeId applicantId, ExpenseType type, Money amount,
+			LocalDate incurredOn, String description, boolean receiptAttached, ClaimStatus status,
+			ApprovalRoute approvalRoute, List<ApproverRole> approvedRoles) {
+		return new ExpenseClaim(id, applicantId, type, amount, incurredOn, description, receiptAttached, status,
+				approvalRoute, new ArrayList<>(approvedRoles));
 	}
 
 	/**
@@ -111,25 +127,28 @@ public class ExpenseClaim {
 	 *
 	 * @param operatorId 操作する社員
 	 * @param resubmittedOn 再申請の日。申請期限と未来の日付の判定の基準とする
+	 * @param submissionPolicy 申請の検証
+	 * @param approvalRoutePolicy 承認ルートの決定
 	 * @throws OperationNotAllowedException 差戻しの状態でない場合（REQ-4-E1）、
 	 *         または操作する社員が申請者でない場合（REQ-4-E2）
 	 * @throws ClaimRejectedException 修正後の内容が検証で受け付けられない場合（REQ-4-E3）
 	 */
 	public void resubmit(EmployeeId operatorId, ExpenseType type, Money amount, LocalDate incurredOn,
-			String description, boolean receiptAttached, LocalDate resubmittedOn) {
+			String description, boolean receiptAttached, LocalDate resubmittedOn,
+			SubmissionPolicy submissionPolicy, ApprovalRoutePolicy approvalRoutePolicy) {
 		if (status != ClaimStatus.RETURNED) {
 			throw new OperationNotAllowedException();
 		}
 		if (!applicantId.equals(operatorId)) {
 			throw new OperationNotAllowedException();
 		}
-		SUBMISSION_POLICY.validate(amount, incurredOn, receiptAttached, resubmittedOn);
+		submissionPolicy.validate(amount, incurredOn, receiptAttached, resubmittedOn);
 		this.type = type;
 		this.amount = amount;
 		this.incurredOn = incurredOn;
 		this.description = description;
 		this.receiptAttached = receiptAttached;
-		this.approvalRoute = APPROVAL_ROUTE_POLICY.decide(type, amount);
+		this.approvalRoute = approvalRoutePolicy.decide(type, amount);
 		this.approvedRoles.clear();
 		this.status = ClaimStatus.PENDING_APPROVAL;
 	}
@@ -175,6 +194,10 @@ public class ExpenseClaim {
 	 */
 	public Optional<ApproverRole> nextApprover() {
 		return approvalRoute.nextApprover(approvedRoles);
+	}
+
+	public ExpenseClaimId id() {
+		return id;
 	}
 
 	public EmployeeId applicantId() {

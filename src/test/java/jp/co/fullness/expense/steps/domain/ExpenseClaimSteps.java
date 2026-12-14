@@ -18,6 +18,8 @@ import jp.co.fullness.expense.domain.model.ExpenseClaim;
 import jp.co.fullness.expense.domain.model.ExpenseType;
 import jp.co.fullness.expense.domain.model.Money;
 import jp.co.fullness.expense.domain.model.RejectionReason;
+import jp.co.fullness.expense.domain.service.ApprovalRoutePolicy;
+import jp.co.fullness.expense.domain.service.SubmissionPolicy;
 
 /**
  * 経費申請のステップ定義（ドメイン層）。
@@ -38,6 +40,11 @@ public class ExpenseClaimSteps {
 	private static final String DEFAULT_DESCRIPTION = "業務のための経費";
 	/** シナリオに記述のない領収書の有無に与える値 */
 	private static final boolean DEFAULT_RECEIPT_ATTACHED = true;
+
+	/** 申請の検証（D-058） */
+	private final SubmissionPolicy submissionPolicy = new SubmissionPolicy();
+	/** 承認ルートの決定（D-058） */
+	private final ApprovalRoutePolicy approvalRoutePolicy = new ApprovalRoutePolicy();
 
 	/** 今日の日付 */
 	private LocalDate today;
@@ -67,7 +74,7 @@ public class ExpenseClaimSteps {
 	public void applicantSubmitsWithDetails(LocalDate incurredOn, Money amount, Boolean receiptAttached) {
 		try {
 			claim = ExpenseClaim.submit(APPLICANT_ID, DEFAULT_TYPE, amount, incurredOn, DEFAULT_DESCRIPTION,
-					receiptAttached, today);
+					receiptAttached, today, submissionPolicy, approvalRoutePolicy);
 		} catch (ClaimRejectedException e) {
 			claimRejected = e;
 		}
@@ -76,7 +83,7 @@ public class ExpenseClaimSteps {
 	@前提("申請者が {日付} に、発生日 {日付} で申請した")
 	public void applicantSubmittedOn(LocalDate submittedOn, LocalDate incurredOn) {
 		claim = ExpenseClaim.submit(APPLICANT_ID, DEFAULT_TYPE, DEFAULT_AMOUNT, incurredOn, DEFAULT_DESCRIPTION,
-				DEFAULT_RECEIPT_ATTACHED, submittedOn);
+				DEFAULT_RECEIPT_ATTACHED, submittedOn, submissionPolicy, approvalRoutePolicy);
 	}
 
 	@前提("{役割}が経費申請を差し戻した")
@@ -120,7 +127,7 @@ public class ExpenseClaimSteps {
 	public void applicantResubmitsWithDetails(LocalDate incurredOn, Money amount, Boolean receiptAttached) {
 		try {
 			claim.resubmit(APPLICANT_ID, DEFAULT_TYPE, amount, incurredOn, DEFAULT_DESCRIPTION, receiptAttached,
-					today);
+					today, submissionPolicy, approvalRoutePolicy);
 		} catch (ClaimRejectedException e) {
 			claimRejected = e;
 		}
@@ -295,13 +302,14 @@ public class ExpenseClaimSteps {
 
 	private void resubmit(EmployeeId operatorId, Money amount, ExpenseType type) {
 		// シナリオに記述のない発生日には、再申請が受け付けられる値として今日の日付を与える
-		claim.resubmit(operatorId, type, amount, today, DEFAULT_DESCRIPTION, DEFAULT_RECEIPT_ATTACHED, today);
+		claim.resubmit(operatorId, type, amount, today, DEFAULT_DESCRIPTION, DEFAULT_RECEIPT_ATTACHED, today,
+				submissionPolicy, approvalRoutePolicy);
 	}
 
 	private void submit(Money amount, ExpenseType type) {
 		// シナリオに記述のない発生日には、申請が受け付けられる値として今日の日付を与える
 		claim = ExpenseClaim.submit(APPLICANT_ID, type, amount, today, DEFAULT_DESCRIPTION,
-				DEFAULT_RECEIPT_ATTACHED, today);
+				DEFAULT_RECEIPT_ATTACHED, today, submissionPolicy, approvalRoutePolicy);
 	}
 
 	private void assertPendingApprovalBy(ApproverRole role) {

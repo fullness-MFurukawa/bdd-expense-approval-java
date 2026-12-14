@@ -13,6 +13,7 @@ import jp.co.fullness.expense.domain.model.Money;
  *
  * <p>規則は、対応するシナリオが .feature に存在するものだけを実装する（D-022）。
  */
+@DomainService
 public class ApprovalRoutePolicy {
 
 	/** 上長のみで承認できる基準額（REQ-1-A1） */

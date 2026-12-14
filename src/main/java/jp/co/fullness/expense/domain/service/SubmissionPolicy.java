@@ -12,6 +12,7 @@ import jp.co.fullness.expense.domain.model.RejectionReason;
  * <p>検証の順序は、(1) 金額の下限、(2) 発生日が未来の日付、(3) 申請期限、(4) 領収書 とし、
  * 最初に該当したものだけを通知する（要件定義「6. 制約と前提」）。
  */
+@DomainService
 public class SubmissionPolicy {
 
 	/** 金額の下限（REQ-1-E1） */

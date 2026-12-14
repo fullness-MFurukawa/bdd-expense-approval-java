@@ -8,6 +8,8 @@
 
 ## ドメインモデル
 
+ドメイン層（`jp.co.fullness.expense.domain`）のクラスは、エンティティと値オブジェクトを `model` に、ドメインサービスと `DomainService` を `service` に、リポジトリのインターフェースを `repository` に、例外を `exception` に配置します。
+
 | ユビキタス言語 | 分類 | Java | 備考 |
 |---|---|---|---|
 | 経費申請 | エンティティ（集約ルート） | `ExpenseClaim` | 申請の内容、状態、承認ルート、承認の記録を保持する。 |
@@ -20,6 +22,12 @@
 | 申請の検証 | ドメインサービス | `SubmissionPolicy` | |
 | 受け付けない理由 | 値オブジェクト（列挙） | `RejectionReason` | 通知する文面を保持する。 |
 | 社員の識別子 | 値オブジェクト | `EmployeeId` | |
+| 経費申請の識別子 | 値オブジェクト | `ExpenseClaimId` | `UUID` を保持する。 |
+| 社員 | エンティティ | `Employee` | `record` とする。経費精算と同じ領域に置くのは、サンプルとしての簡略化である（D-043）。 |
+| 役割の判定 | ドメインサービス | `ApproverRoleResolver` | |
+| — | リポジトリ | `ExpenseClaimRepository` | インターフェース。実装はインフラストラクチャ層に置く。実装のために設けた。対応する用語はない。 |
+| — | リポジトリ | `EmployeeRepository` | インターフェース。実装はインフラストラクチャ層に置く。実装のために設けた。対応する用語はない。 |
+| — | アノテーション | `DomainService` | ドメインサービスに付ける。Spring に依存しない。実装のために設けた。対応する用語はない。 |
 
 ## 列挙の値
 
@@ -55,6 +63,12 @@
 | 状態 | `ExpenseClaim` | `status` | `ClaimStatus` | |
 | 承認ルート | `ExpenseClaim` | `approvalRoute` | `ApprovalRoute` | |
 | 承認の記録 | `ExpenseClaim` | `approvedRoles` | `List<ApproverRole>` | |
+| 経費申請の識別子 | `ExpenseClaim` | `id` | `ExpenseClaimId` | |
+| — | `ExpenseClaimId` | `value` | `UUID` | 実装のために設けた。対応する用語はない。 |
+| 社員の識別子 | `Employee` | `id` | `EmployeeId` | |
+| 上長 | `Employee` | `supervisorId` | `EmployeeId` | 上長である社員の識別子を保持する。 |
+| 部門長 | `Employee` | `departmentHeadId` | `EmployeeId` | 部門長である社員の識別子を保持する。 |
+| 経理部門の担当者 | `Employee` | `accountingStaff` | `boolean` | 経理部門の担当者であるかどうかを保持する。 |
 | — | `Money` | `value` | `long` | 実装のために設けた。対応する用語はない。 |
 | — | `EmployeeId` | `value` | `String` | 実装のために設けた。対応する用語はない。 |
 | — | `ApprovalRoute` | `roles` | `List<ApproverRole>` | 承認の順序で保持する。実装のために設けた。対応する用語はない。 |
@@ -65,10 +79,10 @@
 
 | ユビキタス言語 | 所属 | Java | 引数と戻り値 | 備考 |
 |---|---|---|---|---|
-| 申請する | `ExpenseClaim` | `submit` | 引数は、申請者、種別、金額、発生日、摘要、領収書の有無、申請日。戻り値は、承認待ちの `ExpenseClaim`。 | 経費申請を生成する処理である。REQ-1 |
+| 申請する | `ExpenseClaim` | `submit` | 引数は、申請者、種別、金額、発生日、摘要、領収書の有無、申請日、申請の検証（`SubmissionPolicy`）、承認ルートの決定（`ApprovalRoutePolicy`）。戻り値は、承認待ちの `ExpenseClaim`。 | 経費申請を生成する処理である。経費申請の識別子は、この処理の中で生成する。REQ-1 |
 | 承認する | `ExpenseClaim` | `approve` | 引数は、操作する承認者の役割（`ApproverRole`）。 | REQ-2 |
 | 差し戻す | `ExpenseClaim` | `sendBack` | 引数は、操作する承認者の役割（`ApproverRole`）。 | REQ-3 |
-| 修正して再申請する | `ExpenseClaim` | `resubmit` | 引数は、操作する社員（`EmployeeId`）、修正後の種別、金額、発生日、摘要、領収書の有無、再申請の日。 | REQ-4 |
+| 修正して再申請する | `ExpenseClaim` | `resubmit` | 引数は、操作する社員（`EmployeeId`）、修正後の種別、金額、発生日、摘要、領収書の有無、再申請の日、申請の検証（`SubmissionPolicy`）、承認ルートの決定（`ApprovalRoutePolicy`）。 | REQ-4 |
 | 取り下げる | `ExpenseClaim` | `withdraw` | 引数は、操作する社員（`EmployeeId`）。 | REQ-6 |
 | 精算する | `ExpenseClaim` | `settle` | 引数は、操作する承認者の役割（`ApproverRole`）。 | REQ-7 |
 | 次の承認者 | `ExpenseClaim` | `nextApprover` | 戻り値は、次の承認者の役割。次の承認者がいない場合は、値がないことを表す。 | REQ-2、REQ-5 |
@@ -76,6 +90,13 @@
 | 申請の検証 | `SubmissionPolicy` | `validate` | 引数は、金額（`Money`）、発生日（`LocalDate`）、領収書の有無（`boolean`）、申請日（`LocalDate`）。戻り値はなし。受け付けない場合は `ClaimRejectedException` を送出する。 | REQ-1-E1 から REQ-1-E4、REQ-4-E3。検証の順序はこのクラスにまとめる。 |
 | 次の承認者 | `ApprovalRoute` | `nextApprover` | 引数は、承認の記録（`List<ApproverRole>`）。戻り値は `Optional<ApproverRole>`。承認ルートのすべての役割が承認した場合は空。 | REQ-2。`ExpenseClaim.nextApprover` は、この処理に委ねる。 |
 | — | `Money` | `isGreaterThan` | 引数は、比べる金額（`Money`）。戻り値は `boolean`。 | 基準額との比較に使用する。「以下」は、この結果の否定で表す。実装のために設けた。対応する用語はない。 |
+| — | `ExpenseClaim` | `restore` | 引数は、識別子、申請者、種別、金額、発生日、摘要、領収書の有無、状態、承認ルート、承認の記録。戻り値は `ExpenseClaim`。 | `static`。保存された内容から経費申請を復元する。検証と承認ルートの決定は行わない。リポジトリの実装からだけ使用する。実装のために設けた。対応する用語はない。 |
+| — | `ExpenseClaimId` | `generate` | 戻り値は、新しい `ExpenseClaimId`。 | `static`。`UUID` を生成する。実装のために設けた。対応する用語はない。 |
+| 役割の判定 | `ApproverRoleResolver` | `resolve` | 引数は、操作する社員（`Employee`）、申請者（`Employee`）。戻り値は `Optional<ApproverRole>`。空は役割なしを表す。 | 判定の順序は、要件定義「6. 制約と前提」に従う。 |
+| — | `ExpenseClaimRepository` | `save` | 引数は、`ExpenseClaim`。 | 実装のために設けた。対応する用語はない。 |
+| — | `ExpenseClaimRepository` | `findById` | 引数は、`ExpenseClaimId`。戻り値は `Optional<ExpenseClaim>`。 | 実装のために設けた。対応する用語はない。 |
+| — | `EmployeeRepository` | `save` | 引数は、`Employee`。 | サンプルの社員と、テストの社員の登録に使用する。実装のために設けた。対応する用語はない。 |
+| — | `EmployeeRepository` | `findById` | 引数は、`EmployeeId`。戻り値は `Optional<Employee>`。 | 実装のために設けた。対応する用語はない。 |
 
 ## 例外
 
@@ -83,10 +104,67 @@
 |---|---|---|
 | 申請を受け付けない | `ClaimRejectedException` | 受け付けない理由（`RejectionReason`）を保持する。 |
 | 操作を受け付けない | `OperationNotAllowedException` | 文面は保持しない。 |
+| 経費申請が存在しない | `ExpenseClaimNotFoundException` | アプリケーション層（`application`）に置く。REQ-5-E1 |
+
+## アプリケーション層
+
+アプリケーション層のクラスは、`jp.co.fullness.expense.application` に配置します。
+
+| ユビキタス言語 | Java | 備考 |
+|---|---|---|
+| — | `ExpenseClaimService` | ユースケースを実行する。実装のために設けた。対応する用語はない。 |
+| 申請する | `ExpenseClaimService.submit` | 引数は、操作する社員の識別子（`EmployeeId`）、経費申請の内容（`ClaimContent`）。戻り値は `ExpenseClaim`。 |
+| 承認する | `ExpenseClaimService.approve` | 引数は、経費申請の識別子（`ExpenseClaimId`）、操作する社員の識別子。戻り値は `ExpenseClaim`。 |
+| 差し戻す | `ExpenseClaimService.sendBack` | 引数と戻り値は、承認すると同じ。 |
+| 修正して再申請する | `ExpenseClaimService.resubmit` | 引数は、経費申請の識別子、操作する社員の識別子、経費申請の内容。戻り値は `ExpenseClaim`。 |
+| 参照する | `ExpenseClaimService.find` | 引数は、経費申請の識別子。戻り値は `ExpenseClaim`。 |
+| 取り下げる | `ExpenseClaimService.withdraw` | 引数と戻り値は、承認すると同じ。 |
+| 精算する | `ExpenseClaimService.settle` | 引数と戻り値は、承認すると同じ。 |
+| 経費申請の内容 | `ClaimContent` | `record`。種別、金額、発生日、摘要、領収書の有無を保持する。 |
+
+## インフラストラクチャ層
+
+インフラストラクチャ層のクラスは、`jp.co.fullness.expense.infrastructure` に配置します。
+
+| ユビキタス言語 | Java | 備考 |
+|---|---|---|
+| — | `ExpenseClaimEntity` | 経費申請を保存する JPA 用のクラス。実装のために設けた。対応する用語はない。 |
+| — | `EmployeeEntity` | 社員を保存する JPA 用のクラス。実装のために設けた。対応する用語はない。 |
+| — | `ExpenseClaimJpaRepository` | Spring Data JPA のインターフェース。実装のために設けた。対応する用語はない。 |
+| — | `EmployeeJpaRepository` | Spring Data JPA のインターフェース。実装のために設けた。対応する用語はない。 |
+| — | `JpaExpenseClaimRepository` | `ExpenseClaimRepository` の実装。実装のために設けた。対応する用語はない。 |
+| — | `JpaEmployeeRepository` | `EmployeeRepository` の実装。実装のために設けた。対応する用語はない。 |
+| — | `SampleEmployeeLoader` | 起動の際に、サンプルの社員を登録する。実装のために設けた。対応する用語はない。 |
+
+## プレゼンテーション層
+
+プレゼンテーション層のクラスは、`jp.co.fullness.expense.presentation` に配置します。
+
+| ユビキタス言語 | Java | 備考 |
+|---|---|---|
+| — | `ExpenseClaimController` | 申請 API。実装のために設けた。対応する用語はない。 |
+| 経費申請の内容 | `ClaimContentRequest` | `record`。申請と再申請の要求の本文。 |
+| — | `ExpenseClaimResponse` | `record`。応答の本文。実装のために設けた。対応する用語はない。 |
+| — | `ApiExceptionHandler` | 例外を Problem Details に変換する。実装のために設けた。対応する用語はない。 |
+
+## 設定
+
+設定用のクラスは、`jp.co.fullness.expense.config` に配置します。
+
+| ユビキタス言語 | Java | 備考 |
+|---|---|---|
+| — | `DomainServiceConfiguration` | `DomainService` が付いたクラスを Spring に登録する。実装のために設けた。対応する用語はない。 |
+| — | `ClockConfiguration` | 時計（`java.time.Clock`）を登録する。実装のために設けた。対応する用語はない。 |
 
 ## ステップ定義
 
-ステップ定義は、テスト側の `jp.co.fullness.expense.steps.domain` の `ExpenseClaimSteps` に配置します。
+ステップ定義は、テスト側の `jp.co.fullness.expense.steps.domain` の `ExpenseClaimSteps` に配置します。申請 API に対するステップ定義は、`jp.co.fullness.expense.steps.api` の `ExpenseClaimApiSteps` に配置し、同じステップ文には同じメソッド名を使用します。
+
+| ユビキタス言語 | Java | 備考 |
+|---|---|---|
+| — | `ApiCucumberTest` | 申請 API に対して .feature を実行する起動クラス（`jp.co.fullness.expense`）。実装のために設けた。対応する用語はない。 |
+| — | `CucumberSpringConfiguration` | Spring Boot を空いているポートで起動する設定（`steps.api`）。実装のために設けた。対応する用語はない。 |
+| — | `TestClock` | シナリオの中で日付を設定できる時計（`steps.api`）。実装のために設けた。対応する用語はない。 |
 
 | 種別 | ステップ文 | メソッド名 |
 |---|---|---|

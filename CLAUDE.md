@@ -2,7 +2,7 @@
 
 書籍『実践 振る舞い駆動開発』のサンプルプロジェクトです。経費精算の承認業務を題材に、Gherkin で記述した仕様（`.feature`）を Java で実行します。
 
-この文書は、段階2（設計と対訳表）の時点の版です。段階が進むごとに、必要な方針を追加します。
+この文書は、段階6（申請 API）の時点の版です。段階が進むごとに、必要な方針を追加します。
 
 ## 守るべき事項
 
@@ -31,6 +31,9 @@
 | `docs/shared/glossary.md` | 対訳表。ユビキタス言語の用語と、クラス名、属性名、メソッド名、列挙の値の対応を定める。 |
 | `docs/design/architecture.md` | アーキテクチャ。層構成、依存の向き、パッケージ構成を定める。 |
 | `docs/design/domain.md` | ドメイン層の設計。ドメインモデル、状態遷移、業務上の失敗の表現を定める。 |
+| `docs/design/application.md` | アプリケーション層の設計。ユースケースの実行の手順を定める。 |
+| `docs/design/infrastructure.md` | インフラストラクチャ層の設計。永続化を定める。 |
+| `docs/design/presentation.md` | プレゼンテーション層の設計。申請 API の入出力と、失敗の応答を定める。 |
 | `docs/design/decisions.md` | 設計判断の記録。判断と、その理由を記録する。 |
 | `docs/work/tasks.md` | 実装タスク。作業はこの文書のタスクを単位として進める。 |
 
@@ -49,7 +52,10 @@
 
 - 層構成、依存の向き、パッケージ構成は、`docs/design/architecture.md` に従う。
 - ドメイン層（`jp.co.fullness.expense.domain`）は、Spring と JPA に依存させない。ドメイン層で使用できるのは、Java の標準ライブラリだけである。
-- ドメインモデルは、`docs/design/domain.md` に従う。
+- ドメインモデルは、`docs/design/domain.md` に従う。アプリケーション層、インフラストラクチャ層、プレゼンテーション層は、それぞれ `application.md`、`infrastructure.md`、`presentation.md` に従う。
+- アプリケーション層、インフラストラクチャ層、プレゼンテーション層、設定（`jp.co.fullness.expense.config`）では、Spring のアノテーションを使用する。
+- ドメインサービスには、ドメイン層の `@DomainService` を付ける。Spring への登録は、設定の `DomainServiceConfiguration` が行う。
+- Lombok は使用しない。
 
 ### 命名
 
@@ -61,10 +67,12 @@
 
 - 業務上の失敗は、`ClaimRejectedException` と `OperationNotAllowedException` の2種類の例外で表す。使い分けは、`docs/design/domain.md` の「3. 業務上の失敗と例外」に従う。
 - 通知する文面は、`docs/requirements/requirements.md` の受け入れ基準に記述された文面と、一字一句一致させる。文面を追加または変更しない。
+- 失敗の HTTP の応答は、`docs/design/presentation.md` の「4. 失敗の応答」に従う。
 
 ### ステップ定義
 
-- ステップ定義は、テスト側の `jp.co.fullness.expense.steps.domain` に配置する。メソッド名は、対訳表の「ステップ定義」に従う。
+- ドメイン層に対するステップ定義は `jp.co.fullness.expense.steps.domain` に、申請 API に対するステップ定義は `jp.co.fullness.expense.steps.api` に配置する。パラメータ型は `jp.co.fullness.expense.steps.common` に配置する。メソッド名は、対訳表の「ステップ定義」に従い、同じステップ文には同じメソッド名を使用する。
+- 社員の区別が必要なシナリオには `@api` のタグを付け、申請 API に対してだけ実行する。`DomainCucumberTest` では、このタグを除外する。
 - ステップ定義には、業務の規則を記述しない。ドメイン層の呼び出しと、結果の検証だけを行う。
 - シナリオに記述のない項目（発生日、摘要、領収書の有無）には、申請が受け付けられる値を与える。
 - 日付（「2027年9月15日」）と金額（「10,000円」）の変換は、ステップ定義の側で行う。
@@ -86,6 +94,9 @@ docs/
 ├── design/               設計に分類される文書
 │   ├── architecture.md   アーキテクチャ
 │   ├── domain.md         ドメイン層の設計
+│   ├── application.md    アプリケーション層の設計
+│   ├── infrastructure.md インフラストラクチャ層の設計
+│   ├── presentation.md   プレゼンテーション層の設計
 │   ├── decisions.md      設計判断の記録
 │   └── images/           アーキテクチャ図、クラス図などの画像
 ├── shared/               要件定義と設計の両方で使用する文書

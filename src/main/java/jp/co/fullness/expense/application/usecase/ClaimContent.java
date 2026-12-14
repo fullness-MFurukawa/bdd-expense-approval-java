@@ -1,4 +1,4 @@
-package jp.co.fullness.expense.application;
+package jp.co.fullness.expense.application.usecase;
 
 import java.time.LocalDate;
 

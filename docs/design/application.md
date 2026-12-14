@@ -4,15 +4,18 @@
 
 ## 1. 構成
 
-アプリケーション層のクラスは、`jp.co.fullness.expense.application` に配置します。
+アプリケーション層は、ユースケース（`application.usecase`）と、その実装であるインタラクター（`application.interactor`）に分けます（D-069）。用語は、参考文献とする『Clean Architecture』に揃えます。
 
-| クラス | 責務 |
-|---|---|
-| `ExpenseClaimService` | ユースケースを実行する。ドメイン層の呼び出しの順序を制御し、トランザクションを管理する（`@Service`、`@Transactional`）。 |
-| `ClaimContent` | 経費申請の内容（種別、金額、発生日、摘要、領収書の有無）。申請と再申請の入力に使用する。 |
-| `ExpenseClaimNotFoundException` | 経費申請が存在しない（REQ-5-E1）。 |
+| パッケージ | クラス | 責務 |
+|---|---|---|
+| `jp.co.fullness.expense.application.usecase` | `ExpenseClaimUseCase` | インターフェース。要件定義のユースケース（REQ-1 から REQ-7）に対応する7つの処理を定義する。 |
+| | `ClaimContent` | 経費申請の内容（種別、金額、発生日、摘要、領収書の有無）。申請と再申請の入力に使用する。 |
+| | `ExpenseClaimNotFoundException` | 経費申請が存在しない（REQ-5-E1）。ユースケースの結果の一部である。 |
+| `jp.co.fullness.expense.application.interactor` | `ExpenseClaimInteractor` | `ExpenseClaimUseCase` の実装。ドメイン層の呼び出しの順序を制御し、トランザクションを管理する（`@Service`、`@Transactional`）。 |
 
-`ExpenseClaimService` は、次のものを使用します。いずれも Spring から受け取ります。
+プレゼンテーション層は、`application.usecase` だけを参照し、`ExpenseClaimInteractor` を参照しません。この規則は `LayerDependencyTest` で検証します（`architecture.md`「1. 層構成」）。
+
+`ExpenseClaimInteractor` は、次のものを使用します。いずれも Spring から受け取ります。
 
 - 経費申請のリポジトリ（`ExpenseClaimRepository`）と、社員のリポジトリ（`EmployeeRepository`）
 - 申請の検証（`SubmissionPolicy`）、承認ルートの決定（`ApprovalRoutePolicy`）、役割の判定（`ApproverRoleResolver`）
@@ -52,7 +55,7 @@
 
 ### トランザクション
 
-`ExpenseClaimService` のクラスに `@Transactional` を付け、ユースケースの処理ごとにトランザクションを管理します。参照する処理（`find`）は、読み取り専用（`readOnly = true`）とします（D-063）。
+`ExpenseClaimInteractor` のクラスに `@Transactional` を付け、ユースケースの処理ごとにトランザクションを管理します。参照する処理（`find`）は、読み取り専用（`readOnly = true`）とします（D-063）。
 
 ### 今日の日付
 

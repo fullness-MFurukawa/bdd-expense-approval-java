@@ -1,4 +1,4 @@
-package jp.co.fullness.expense.application;
+package jp.co.fullness.expense.application.interactor;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -6,6 +6,9 @@ import java.time.LocalDate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import jp.co.fullness.expense.application.usecase.ClaimContent;
+import jp.co.fullness.expense.application.usecase.ExpenseClaimNotFoundException;
+import jp.co.fullness.expense.application.usecase.ExpenseClaimUseCase;
 import jp.co.fullness.expense.domain.exception.OperationNotAllowedException;
 import jp.co.fullness.expense.domain.model.ApproverRole;
 import jp.co.fullness.expense.domain.model.Employee;
@@ -19,11 +22,12 @@ import jp.co.fullness.expense.domain.service.ApproverRoleResolver;
 import jp.co.fullness.expense.domain.service.SubmissionPolicy;
 
 /**
- * 経費申請のユースケースを実行する（application.md）。
+ * 経費申請のユースケースの実装（インタラクター）。ドメイン層の呼び出しの順序を制御し、トランザクションを管理する
+ * （application.md、D-069）。
  */
 @Service
 @Transactional
-public class ExpenseClaimService {
+public class ExpenseClaimInteractor implements ExpenseClaimUseCase {
 
 	private final ExpenseClaimRepository expenseClaimRepository;
 	private final EmployeeRepository employeeRepository;
@@ -32,7 +36,7 @@ public class ExpenseClaimService {
 	private final ApproverRoleResolver approverRoleResolver;
 	private final Clock clock;
 
-	public ExpenseClaimService(ExpenseClaimRepository expenseClaimRepository, EmployeeRepository employeeRepository,
+	public ExpenseClaimInteractor(ExpenseClaimRepository expenseClaimRepository, EmployeeRepository employeeRepository,
 			SubmissionPolicy submissionPolicy, ApprovalRoutePolicy approvalRoutePolicy,
 			ApproverRoleResolver approverRoleResolver, Clock clock) {
 		this.expenseClaimRepository = expenseClaimRepository;
@@ -43,9 +47,7 @@ public class ExpenseClaimService {
 		this.clock = clock;
 	}
 
-	/**
-	 * 申請する（REQ-1）。
-	 */
+	@Override
 	public ExpenseClaim submit(EmployeeId operatorId, ClaimContent content) {
 		findEmployee(operatorId);
 		ExpenseClaim claim = ExpenseClaim.submit(operatorId, content.type(), content.amount(), content.incurredOn(),
@@ -54,9 +56,7 @@ public class ExpenseClaimService {
 		return claim;
 	}
 
-	/**
-	 * 承認する（REQ-2）。
-	 */
+	@Override
 	public ExpenseClaim approve(ExpenseClaimId id, EmployeeId operatorId) {
 		ExpenseClaim claim = findClaim(id);
 		claim.approve(resolveRole(claim, operatorId));
@@ -64,9 +64,7 @@ public class ExpenseClaimService {
 		return claim;
 	}
 
-	/**
-	 * 差し戻す（REQ-3）。
-	 */
+	@Override
 	public ExpenseClaim sendBack(ExpenseClaimId id, EmployeeId operatorId) {
 		ExpenseClaim claim = findClaim(id);
 		claim.sendBack(resolveRole(claim, operatorId));
@@ -74,9 +72,7 @@ public class ExpenseClaimService {
 		return claim;
 	}
 
-	/**
-	 * 修正して再申請する（REQ-4）。
-	 */
+	@Override
 	public ExpenseClaim resubmit(ExpenseClaimId id, EmployeeId operatorId, ClaimContent content) {
 		ExpenseClaim claim = findClaim(id);
 		findEmployee(operatorId);
@@ -86,17 +82,13 @@ public class ExpenseClaimService {
 		return claim;
 	}
 
-	/**
-	 * 参照する（REQ-5）。
-	 */
+	@Override
 	@Transactional(readOnly = true)
 	public ExpenseClaim find(ExpenseClaimId id) {
 		return findClaim(id);
 	}
 
-	/**
-	 * 取り下げる（REQ-6）。
-	 */
+	@Override
 	public ExpenseClaim withdraw(ExpenseClaimId id, EmployeeId operatorId) {
 		ExpenseClaim claim = findClaim(id);
 		findEmployee(operatorId);
@@ -105,9 +97,7 @@ public class ExpenseClaimService {
 		return claim;
 	}
 
-	/**
-	 * 精算する（REQ-7）。
-	 */
+	@Override
 	public ExpenseClaim settle(ExpenseClaimId id, EmployeeId operatorId) {
 		ExpenseClaim claim = findClaim(id);
 		claim.settle(resolveRole(claim, operatorId));

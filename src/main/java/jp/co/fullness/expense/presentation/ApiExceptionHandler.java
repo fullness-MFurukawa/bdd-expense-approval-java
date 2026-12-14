@@ -12,7 +12,7 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
-import jp.co.fullness.expense.application.ExpenseClaimNotFoundException;
+import jp.co.fullness.expense.application.usecase.ExpenseClaimNotFoundException;
 import jp.co.fullness.expense.domain.exception.ClaimRejectedException;
 import jp.co.fullness.expense.domain.exception.OperationNotAllowedException;
 

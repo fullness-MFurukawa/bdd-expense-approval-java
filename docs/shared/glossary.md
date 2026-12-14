@@ -104,23 +104,24 @@
 |---|---|---|
 | 申請を受け付けない | `ClaimRejectedException` | 受け付けない理由（`RejectionReason`）を保持する。 |
 | 操作を受け付けない | `OperationNotAllowedException` | 文面は保持しない。 |
-| 経費申請が存在しない | `ExpenseClaimNotFoundException` | アプリケーション層（`application`）に置く。REQ-5-E1 |
+| 経費申請が存在しない | `ExpenseClaimNotFoundException` | アプリケーション層（`application.usecase`）に置く。REQ-5-E1 |
 
 ## アプリケーション層
 
-アプリケーション層のクラスは、`jp.co.fullness.expense.application` に配置します。
+アプリケーション層のクラスは、ユースケースのインターフェース、入力、結果を `jp.co.fullness.expense.application.usecase` に、ユースケースの実装を `jp.co.fullness.expense.application.interactor` に配置します（D-069）。
 
 | ユビキタス言語 | Java | 備考 |
 |---|---|---|
-| — | `ExpenseClaimService` | ユースケースを実行する。実装のために設けた。対応する用語はない。 |
-| 申請する | `ExpenseClaimService.submit` | 引数は、操作する社員の識別子（`EmployeeId`）、経費申請の内容（`ClaimContent`）。戻り値は `ExpenseClaim`。 |
-| 承認する | `ExpenseClaimService.approve` | 引数は、経費申請の識別子（`ExpenseClaimId`）、操作する社員の識別子。戻り値は `ExpenseClaim`。 |
-| 差し戻す | `ExpenseClaimService.sendBack` | 引数と戻り値は、承認すると同じ。 |
-| 修正して再申請する | `ExpenseClaimService.resubmit` | 引数は、経費申請の識別子、操作する社員の識別子、経費申請の内容。戻り値は `ExpenseClaim`。 |
-| 参照する | `ExpenseClaimService.find` | 引数は、経費申請の識別子。戻り値は `ExpenseClaim`。 |
-| 取り下げる | `ExpenseClaimService.withdraw` | 引数と戻り値は、承認すると同じ。 |
-| 精算する | `ExpenseClaimService.settle` | 引数と戻り値は、承認すると同じ。 |
-| 経費申請の内容 | `ClaimContent` | `record`。種別、金額、発生日、摘要、領収書の有無を保持する。 |
+| — | `ExpenseClaimUseCase` | 経費申請のユースケースのインターフェース（`usecase`）。実装のために設けた。対応する用語はない。 |
+| — | `ExpenseClaimInteractor` | `ExpenseClaimUseCase` の実装（`interactor`）。`@Service`、`@Transactional` を付ける。実装のために設けた。対応する用語はない。 |
+| 申請する | `ExpenseClaimUseCase.submit` | 引数は、操作する社員の識別子（`EmployeeId`）、経費申請の内容（`ClaimContent`）。戻り値は `ExpenseClaim`。 |
+| 承認する | `ExpenseClaimUseCase.approve` | 引数は、経費申請の識別子（`ExpenseClaimId`）、操作する社員の識別子。戻り値は `ExpenseClaim`。 |
+| 差し戻す | `ExpenseClaimUseCase.sendBack` | 引数と戻り値は、承認すると同じ。 |
+| 修正して再申請する | `ExpenseClaimUseCase.resubmit` | 引数は、経費申請の識別子、操作する社員の識別子、経費申請の内容。戻り値は `ExpenseClaim`。 |
+| 参照する | `ExpenseClaimUseCase.find` | 引数は、経費申請の識別子。戻り値は `ExpenseClaim`。 |
+| 取り下げる | `ExpenseClaimUseCase.withdraw` | 引数と戻り値は、承認すると同じ。 |
+| 精算する | `ExpenseClaimUseCase.settle` | 引数と戻り値は、承認すると同じ。 |
+| 経費申請の内容 | `ClaimContent` | `record`（`usecase`）。種別、金額、発生日、摘要、領収書の有無を保持する。 |
 
 ## インフラストラクチャ層
 

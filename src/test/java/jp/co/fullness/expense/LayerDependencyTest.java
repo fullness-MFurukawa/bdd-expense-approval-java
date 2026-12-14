@@ -19,6 +19,7 @@ class LayerDependencyTest {
 
 	private static final String DOMAIN = "jp.co.fullness.expense.domain..";
 	private static final String APPLICATION = "jp.co.fullness.expense.application..";
+	private static final String INTERACTOR = "jp.co.fullness.expense.application.interactor..";
 	private static final String INFRASTRUCTURE = "jp.co.fullness.expense.infrastructure..";
 	private static final String PRESENTATION = "jp.co.fullness.expense.presentation..";
 	private static final String CONFIG = "jp.co.fullness.expense.config..";
@@ -74,6 +75,15 @@ class LayerDependencyTest {
 				.should().dependOnClassesThat()
 				.resideInAPackage(INFRASTRUCTURE)
 				.as("プレゼンテーション層は、インフラストラクチャ層に依存しない")
+				.check(importedClasses);
+	}
+
+	@Test
+	void presentationDoesNotDependOnInteractor() {
+		noClasses().that().resideInAPackage(PRESENTATION)
+				.should().dependOnClassesThat()
+				.resideInAPackage(INTERACTOR)
+				.as("プレゼンテーション層は、アプリケーション層のインタラクターに依存しない")
 				.check(importedClasses);
 	}
 }

@@ -6,9 +6,11 @@
 
 プレゼンテーション層のクラスは、`jp.co.fullness.expense.presentation` に配置します。
 
+プレゼンテーション層は、アプリケーション層のうち `application.usecase`（`ExpenseClaimUseCase`、`ClaimContent`、`ExpenseClaimNotFoundException`）だけを参照し、実装の `ExpenseClaimInteractor` は参照しません（D-069）。
+
 | クラス | 責務 |
 |---|---|
-| `ExpenseClaimController` | 申請 API の要求を受け取り、アプリケーション層を呼び出す |
+| `ExpenseClaimController` | 申請 API の要求を受け取り、ユースケース（`ExpenseClaimUseCase`）を呼び出す |
 | `ClaimContentRequest` | 申請と再申請の要求の本文。入力の形式を検証する |
 | `ExpenseClaimResponse` | 応答の本文 |
 | `ApiExceptionHandler` | 例外を Problem Details（RFC 9457）に変換する |

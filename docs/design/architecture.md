@@ -17,11 +17,13 @@
 
 プレゼンテーション層は、応答の本文を作るために、ドメイン層の経費申請と値オブジェクトを参照します。経費申請の処理を直接呼び出すことはせず、処理はアプリケーション層を通して呼び出します。
 
+アプリケーション層は、ユースケースのインターフェース（`application.usecase`）と、その実装であるインタラクター（`application.interactor`）に分けます。プレゼンテーション層は、ユースケースのインターフェースだけに依存し、インタラクターには依存しません（D-069）。
+
 アプリケーション層、インフラストラクチャ層、プレゼンテーション層、設定では、Spring のアノテーションを使用します。Lombok は使用しません。
 
 ドメインサービスには、ドメイン層で定義したアノテーション `@DomainService` を付けます。このアノテーションは Spring に依存しません。設定（`config`）の `DomainServiceConfiguration` が、`@DomainService` が付いたクラスを Spring に登録します。
 
-層の依存は、ArchUnit を使用したテスト `LayerDependencyTest` で検証します（D-068）。検証の対象は `src/main` のクラスだけです。規則は次の5つです。
+層の依存は、ArchUnit を使用したテスト `LayerDependencyTest` で検証します（D-068）。検証の対象は `src/main` のクラスだけです。規則は次の6つです。
 
 | 規則 | メソッド名 |
 |---|---|
@@ -30,6 +32,7 @@
 | ドメイン層は、Java の標準ライブラリと、ドメイン層自身だけに依存する | `domainDependsOnlyOnJavaStandardLibraryAndItself` |
 | アプリケーション層は、インフラストラクチャ層とプレゼンテーション層に依存しない | `applicationDoesNotDependOnInfrastructureOrPresentation` |
 | プレゼンテーション層は、インフラストラクチャ層に依存しない | `presentationDoesNotDependOnInfrastructure` |
+| プレゼンテーション層は、アプリケーション層のインタラクターに依存しない | `presentationDoesNotDependOnInteractor` |
 
 層の規則を変更した場合は、`LayerDependencyTest` も同じ作業の中で更新します。
 
@@ -43,6 +46,8 @@ jp.co.fullness.expense
 │   ├── repository            リポジトリのインターフェース（段階6）
 │   └── exception             業務上の失敗を表す例外
 ├── application               アプリケーション層（段階6）
+│   ├── usecase               ユースケースのインターフェース、入力、結果
+│   └── interactor            ユースケースの実装
 ├── infrastructure            インフラストラクチャ層（段階6）
 ├── presentation              プレゼンテーション層（段階6）
 └── config                    設定。ドメインサービスと時計を Spring に登録する（段階6）

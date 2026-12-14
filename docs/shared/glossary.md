@@ -116,8 +116,22 @@
 | ならば | 再申請は受け付けられる | `resubmissionIsAccepted` |
 | ならば | 再申請は{受け付けない理由}ため受け付けられない | `resubmissionIsRejectedBecause` |
 | 前提 | 申請者が {日付} に、発生日 {日付} で申請した | `applicantSubmittedOn` |
+| 前提 | 申請者が経費申請を取り下げた | `applicantWithdrew` |
+| もし | 申請者が経費申請を取り下げる | `applicantWithdraws` |
+| もし | 申請者でない社員が経費申請を取り下げる | `nonApplicantWithdraws` |
+| ならば | 経費申請は取下げ済みになる | `claimIsWithdrawn` |
+| ならば | 取り下げは受け付けられない | `withdrawalIsNotAllowed` |
+| ならば | 経費申請は取下げ済みのままである | `claimRemainsWithdrawn` |
+| 前提 | {役割}が経費申請を精算した | `approverSettled` |
+| もし | {役割}が経費申請を精算する | `approverSettles` |
+| ならば | 経費申請は精算済みになる | `claimIsSettled` |
+| ならば | 精算は受け付けられない | `settlementIsNotAllowed` |
+| ならば | 経費申請は精算済みのままである | `claimRemainsSettled` |
+| ならば | その操作は受け付けられない | `operationIsNotAllowed` |
 
 「再申請は受け付けられる」は、受け付けられたことに加えて、経費申請が上長の承認待ちであることを照合します。「再申請は{受け付けない理由}ため受け付けられない」は、受け付けない理由に加えて、経費申請が差戻しのままであることを照合します。シナリオアウトラインの行ごとに、続く「かつ」のステップを変えられないためです。
+
+「その操作は受け付けられない」は、操作の種類によらず、操作を受け付けない例外（`OperationNotAllowedException`）が保持されていることだけを照合します。「もし <操作>」の行ごとに操作が変わるシナリオアウトラインで使用します。
 
 ### パラメータ型
 

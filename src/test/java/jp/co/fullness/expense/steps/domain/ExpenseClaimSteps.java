@@ -126,6 +126,43 @@ public class ExpenseClaimSteps {
 		}
 	}
 
+	@前提("申請者が経費申請を取り下げた")
+	public void applicantWithdrew() {
+		claim.withdraw(APPLICANT_ID);
+	}
+
+	@もし("申請者が経費申請を取り下げる")
+	public void applicantWithdraws() {
+		try {
+			claim.withdraw(APPLICANT_ID);
+		} catch (OperationNotAllowedException e) {
+			operationNotAllowed = e;
+		}
+	}
+
+	@もし("申請者でない社員が経費申請を取り下げる")
+	public void nonApplicantWithdraws() {
+		try {
+			claim.withdraw(OTHER_EMPLOYEE_ID);
+		} catch (OperationNotAllowedException e) {
+			operationNotAllowed = e;
+		}
+	}
+
+	@前提("{役割}が経費申請を精算した")
+	public void approverSettled(ApproverRole role) {
+		claim.settle(role);
+	}
+
+	@もし("{役割}が経費申請を精算する")
+	public void approverSettles(ApproverRole role) {
+		try {
+			claim.settle(role);
+		} catch (OperationNotAllowedException e) {
+			operationNotAllowed = e;
+		}
+	}
+
 	@前提("{役割}が経費申請を承認した")
 	public void approverApproved(ApproverRole role) {
 		claim.approve(role);
@@ -219,6 +256,41 @@ public class ExpenseClaimSteps {
 		assertThat(claimRejected).isNotNull();
 		assertThat(claimRejected.reason()).isEqualTo(reason);
 		assertThat(claim.status()).isEqualTo(ClaimStatus.RETURNED);
+	}
+
+	@ならば("経費申請は取下げ済みになる")
+	public void claimIsWithdrawn() {
+		assertThat(claim.status()).isEqualTo(ClaimStatus.WITHDRAWN);
+	}
+
+	@ならば("取り下げは受け付けられない")
+	public void withdrawalIsNotAllowed() {
+		assertThat(operationNotAllowed).isNotNull();
+	}
+
+	@ならば("経費申請は取下げ済みのままである")
+	public void claimRemainsWithdrawn() {
+		assertThat(claim.status()).isEqualTo(ClaimStatus.WITHDRAWN);
+	}
+
+	@ならば("経費申請は精算済みになる")
+	public void claimIsSettled() {
+		assertThat(claim.status()).isEqualTo(ClaimStatus.SETTLED);
+	}
+
+	@ならば("精算は受け付けられない")
+	public void settlementIsNotAllowed() {
+		assertThat(operationNotAllowed).isNotNull();
+	}
+
+	@ならば("経費申請は精算済みのままである")
+	public void claimRemainsSettled() {
+		assertThat(claim.status()).isEqualTo(ClaimStatus.SETTLED);
+	}
+
+	@ならば("その操作は受け付けられない")
+	public void operationIsNotAllowed() {
+		assertThat(operationNotAllowed).isNotNull();
 	}
 
 	private void resubmit(EmployeeId operatorId, Money amount, ExpenseType type) {

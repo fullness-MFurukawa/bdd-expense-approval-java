@@ -138,18 +138,34 @@ public class ExpenseClaim {
 	 * 取り下げる（REQ-6）。
 	 *
 	 * @param operatorId 操作する社員
+	 * @throws OperationNotAllowedException 承認待ちまたは差戻しの状態でない場合（REQ-6-E1）、
+	 *         または操作する社員が申請者でない場合（REQ-6-E2）
 	 */
 	public void withdraw(EmployeeId operatorId) {
-		throw new UnsupportedOperationException("未実装：取り下げる");
+		if (status != ClaimStatus.PENDING_APPROVAL && status != ClaimStatus.RETURNED) {
+			throw new OperationNotAllowedException();
+		}
+		if (!applicantId.equals(operatorId)) {
+			throw new OperationNotAllowedException();
+		}
+		status = ClaimStatus.WITHDRAWN;
 	}
 
 	/**
 	 * 精算する（REQ-7）。
 	 *
 	 * @param approverRole 操作する承認者の役割
+	 * @throws OperationNotAllowedException 承認済みの状態でない場合（REQ-7-E1）、
+	 *         または操作する承認者の役割が経理でない場合（REQ-7-E2）
 	 */
 	public void settle(ApproverRole approverRole) {
-		throw new UnsupportedOperationException("未実装：精算する");
+		if (status != ClaimStatus.APPROVED) {
+			throw new OperationNotAllowedException();
+		}
+		if (approverRole != ApproverRole.ACCOUNTING) {
+			throw new OperationNotAllowedException();
+		}
+		status = ClaimStatus.SETTLED;
 	}
 
 	/**

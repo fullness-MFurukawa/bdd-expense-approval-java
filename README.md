@@ -56,6 +56,10 @@ Java 21 が必要です。コマンドは、プロジェクトの直下で実行
 ./gradlew cleanTest test --tests jp.co.fullness.expense.LayerDependencyTest
 ```
 
+`--tests` には、クラスの完全修飾名（`jp.co.fullness.expense.LayerDependencyTest`）か、単純名（`LayerDependencyTest`）を指定します。パッケージの前方一致（`jp.co.fullness.expense.infrastructure.*`）も使用できます。
+
+`*` で始まる指定（`"*LayerDependencyTest"` など）は使用しないでください。指定したテストは成功しますが、指定に一致しない Cucumber の起動クラス（`DomainCucumberTest`、`ApiCucumberTest`）が、`initializationError`（`NoTestsDiscoveredException`）で失敗します。`*` で始まる指定では、Gradle がクラスの段階で起動クラスを除けず、シナリオだけを取り除くため、起動クラスのシナリオが0件になるからです。起動クラスは、シナリオが0件の場合に失敗する設定のままとしています（D-073）。
+
 ### アプリケーションを起動する
 
 ```bash

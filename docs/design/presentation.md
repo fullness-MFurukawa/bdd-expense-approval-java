@@ -10,7 +10,8 @@
 
 | パッケージ | クラス | 責務 |
 |---|---|---|
-| `presentation.controller` | `ExpenseClaimController` | 申請 API の要求を受け取り、ユースケースを呼び出す。7つのユースケースのインターフェース（`SubmitExpenseClaimUseCase` など）を受け取る |
+| `presentation.controller` | `ExpenseClaimController` | 申請 API の要求を受け取り、ユースケースを呼び出す。7つのユースケースのインターフェース（`SubmitExpenseClaimUseCase` など）を受け取る。`ExpenseClaimApi` を実装する |
+| | `ExpenseClaimApi` | 申請 API の説明（OpenAPI）。7つの操作の説明と応答を記述するインターフェース（D-074） |
 | `presentation.request` | `ClaimContentRequest` | 申請と再申請の要求の本文。入力の形式を検証する |
 | `presentation.response` | `ExpenseClaimResponse` | 応答の本文 |
 | `presentation.handler` | `ApiExceptionHandler` | 例外を Problem Details（RFC 9457）に変換する |
@@ -114,3 +115,40 @@
 | 登録されていない社員が指定された | 409（操作を受け付けない） |
 | 経費申請の識別子の形式が誤っている（`UUID` でない） | 404（存在しない経費申請として扱う） |
 | データベースへのアクセスの失敗、データの不整合 | 500（システムの内部のエラー。D-072） |
+
+## 5. OpenAPI
+
+申請 API の仕様を、コントローラのソースコードから OpenAPI の形式で生成し、Swagger UI から操作できるようにします（D-074）。ライブラリは springdoc-openapi（`org.springdoc:springdoc-openapi-starter-webmvc-ui:3.3.0`）を使用します。
+
+| 項目 | 内容 |
+|---|---|
+| 仕様 | `/v3/api-docs`（OpenAPI 3.1、JSON） |
+| Swagger UI | `/swagger-ui.html`（`/swagger-ui/index.html` に転送される） |
+| 有効にする条件 | 常に有効にする。学習用のサンプルであり、本番の環境を持たないためである |
+| API の題名と版 | 「申請 API」、`0.0.1`（`@OpenAPIDefinition`） |
+| タグ | 「経費申請」 |
+
+### 説明の記述
+
+- OpenAPI のアノテーション（`io.swagger.v3.oas.annotations`）は、プレゼンテーション層だけで使用します。この規則は `LayerDependencyTest`（`onlyPresentationDependsOnOpenApi`）で検証します。
+- 7つの操作の説明と応答は、説明用のインターフェース `ExpenseClaimApi` に記述し、`ExpenseClaimController` がそれを実装します。コントローラには、要求の対応づけ（パス、ヘッダー、本文）と処理だけを記述し、読みやすさを保ちます。
+- `summary` は、要件定義のユースケースの名前と番号とします（例：「経費申請を承認する（REQ-2）」）。`description` は、ユースケース記述の事前条件、基本フロー、事後条件を要約します。業務の規則（金額の境界など）は記述せず、要件定義の番号を示します。
+- 用語は、要件定義とユビキタス言語に従います。新しい用語は追加しません。
+- 要求と応答の本文の各項目には、対訳表の用語で短い説明（`@Schema(description)`）を付けます。
+- ヘッダー `X-Employee-Id` は、操作する社員の識別子として、参照するを除く6つの操作に必須で記述します。例の値は、サンプルの社員（申請、再申請、取下げは `E001`、承認と差戻しは `E002`、精算は `E004`）とします。
+- 成功の応答の形式は、`springdoc.default-produces-media-type: application/json`（`application.yaml`）で JSON とします。コントローラの `produces` は変更しません。
+
+### 操作ごとの応答
+
+応答の状態コードは、「4. 失敗の応答」の実装と一致させます。失敗の応答は `application/problem+json`（`ProblemDetail`）として記述します。
+
+| 操作 | 成功 | 400 | 404 | 409 | 422 | 500 |
+|---|---|---|---|---|---|---|
+| 申請する | 201 | ○ | | ○ | ○ | ○ |
+| 承認する、差し戻す、取り下げる、精算する | 200 | ○ | ○ | ○ | | ○ |
+| 修正して再申請する | 200 | ○ | ○ | ○ | ○ | ○ |
+| 参照する | 200 | | ○ | | | ○ |
+
+422 の本文の `reason` と `detail` は、専用のスキーマを設けず、応答の説明に記述します。
+
+生成された仕様は、`OpenApiDocumentationTest` で検証します（7つの操作、操作ごとの応答の状態コード、ヘッダー、要求と応答の本文、Problem Details、Swagger UI の表示）。

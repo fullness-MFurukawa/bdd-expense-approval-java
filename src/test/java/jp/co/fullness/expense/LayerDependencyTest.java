@@ -11,7 +11,7 @@ import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 
 /**
- * 層の依存を検証する（architecture.md「1. 層構成」、D-055、D-059）。
+ * 層の依存を検証する（architecture.md「1. 層構成」、D-055、D-059、D-074）。
  *
  * <p>検証の対象は、src/main のクラスだけとする。
  */
@@ -23,6 +23,7 @@ class LayerDependencyTest {
 	private static final String INFRASTRUCTURE = "jp.co.fullness.expense.infrastructure..";
 	private static final String PRESENTATION = "jp.co.fullness.expense.presentation..";
 	private static final String CONFIG = "jp.co.fullness.expense.config..";
+	private static final String OPEN_API = "io.swagger..";
 
 	private static JavaClasses importedClasses;
 
@@ -84,6 +85,15 @@ class LayerDependencyTest {
 				.should().dependOnClassesThat()
 				.resideInAPackage(INTERACTOR)
 				.as("プレゼンテーション層は、アプリケーション層のインタラクターに依存しない")
+				.check(importedClasses);
+	}
+
+	@Test
+	void onlyPresentationDependsOnOpenApi() {
+		noClasses().that().resideOutsideOfPackage(PRESENTATION)
+				.should().dependOnClassesThat()
+				.resideInAPackage(OPEN_API)
+				.as("プレゼンテーション層以外のクラスは、OpenAPI のアノテーション（io.swagger..）に依存しない")
 				.check(importedClasses);
 	}
 }

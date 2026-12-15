@@ -1,3 +1,7 @@
 spring:
   application:
     name: bdd-expense-approval
+
+# 申請 API の仕様（OpenAPI）。成功の応答の形式を JSON として記述する（D-074）
+springdoc:
+  default-produces-media-type: application/json

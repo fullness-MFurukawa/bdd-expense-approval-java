@@ -21,9 +21,11 @@
 
 アプリケーション層、インフラストラクチャ層、プレゼンテーション層、設定では、Spring のアノテーションを使用します。Lombok は使用しません。
 
+OpenAPI のアノテーション（springdoc-openapi、`io.swagger.v3.oas.annotations`）は、プレゼンテーション層だけで使用します。この規則は `LayerDependencyTest` で検証します（D-074）。
+
 ドメインサービスには、ドメイン層で定義したアノテーション `@DomainService` を付けます。このアノテーションは Spring に依存しません。設定（`config`）の `DomainServiceConfiguration` が、`@DomainService` が付いたクラスを Spring に登録します。
 
-層の依存は、ArchUnit を使用したテスト `LayerDependencyTest` で検証します（D-068）。検証の対象は `src/main` のクラスだけです。規則は次の6つです。
+層の依存は、ArchUnit を使用したテスト `LayerDependencyTest` で検証します（D-068）。検証の対象は `src/main` のクラスだけです。規則は次の7つです。
 
 | 規則 | メソッド名 |
 |---|---|
@@ -33,6 +35,7 @@
 | アプリケーション層は、インフラストラクチャ層とプレゼンテーション層に依存しない | `applicationDoesNotDependOnInfrastructureOrPresentation` |
 | プレゼンテーション層は、インフラストラクチャ層に依存しない | `presentationDoesNotDependOnInfrastructure` |
 | プレゼンテーション層は、アプリケーション層のインタラクターに依存しない | `presentationDoesNotDependOnInteractor` |
+| プレゼンテーション層以外のクラスは、OpenAPI のアノテーション（`io.swagger..`）に依存しない | `onlyPresentationDependsOnOpenApi` |
 
 層の規則を変更した場合は、`LayerDependencyTest` も同じ作業の中で更新します。
 
@@ -73,6 +76,7 @@ jp.co.fullness.expense
 ├── application.interactor    OperatorRoleFinderTest（D-072）
 ├── infrastructure.repository JpaExpenseClaimRepositoryTest、JpaEmployeeRepositoryTest（D-072）
 ├── presentation.handler      ApiExceptionHandlerTest（D-072）
+├── presentation.controller   OpenApiDocumentationTest（D-074）
 └── steps
     ├── common                ドメイン層と申請 API のステップ定義で共通に使用するパラメータ型
     ├── domain                ドメイン層に対するステップ定義（段階3から段階5）

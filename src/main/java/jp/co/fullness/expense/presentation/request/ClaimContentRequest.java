@@ -2,6 +2,7 @@ package jp.co.fullness.expense.presentation.request;
 
 import java.time.LocalDate;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jp.co.fullness.expense.application.usecase.ClaimContent;
@@ -20,8 +21,13 @@ import jp.co.fullness.expense.domain.model.Money;
  * @param description 摘要
  * @param receiptAttached 領収書の有無
  */
-public record ClaimContentRequest(@NotNull ExpenseType type, @NotNull Long amount, @NotNull LocalDate incurredOn,
-		@NotEmpty String description, @NotNull Boolean receiptAttached) {
+@Schema(description = "経費申請の内容")
+public record ClaimContentRequest(
+		@Schema(description = "種別") @NotNull ExpenseType type,
+		@Schema(description = "金額（円）", example = "3000") @NotNull Long amount,
+		@Schema(description = "発生日") @NotNull LocalDate incurredOn,
+		@Schema(description = "摘要", example = "顧客訪問の交通費") @NotEmpty String description,
+		@Schema(description = "領収書の有無") @NotNull Boolean receiptAttached) {
 
 	public ClaimContent toContent() {
 		return new ClaimContent(type, new Money(amount), incurredOn, description, receiptAttached);

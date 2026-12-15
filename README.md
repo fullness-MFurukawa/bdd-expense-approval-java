@@ -113,3 +113,40 @@ curl -X POST http://localhost:8080/api/expense-claims/9e49a84f-bfc2-456b-b798-cc
 ```
 
 識別子は、申請のたびに異なります。API の一覧と、失敗の応答は、`docs/design/presentation.md` を参照してください。
+
+### Swagger UI から操作する
+
+アプリケーションを起動した後、ブラウザで次の URL を開きます。
+
+- Swagger UI：`http://localhost:8080/swagger-ui.html`（`/swagger-ui/index.html` に転送されます）
+- 申請 API の仕様（OpenAPI、JSON）：`http://localhost:8080/v3/api-docs`
+
+Swagger UI には、申請 API の7つの操作（経費を申請する、経費申請を承認する、差し戻す、修正して再申請する、参照する、取り下げる、精算する）が、説明と応答とともに表示されます。操作を開いて「Try it out」を押し、値を入力して「Execute」を押すと、申請 API を呼び出せます。操作する社員の識別子は、`X-Employee-Id` の欄に入力します。
+
+Swagger UI と仕様は、常に有効にしています。これは、このプロジェクトが学習用のサンプルであり、本番の環境を持たないためです。実際のシステムでは、仕様と Swagger UI の公開の範囲を制限する必要があります（たとえば、開発の環境だけで有効にする、利用者を認証で制限する）。
+
+#### 手順1：上長だけが承認する経費（3,000円の交通費）
+
+1. 「経費を申請する」で、`X-Employee-Id` に `E001` を入力し、要求の本文に次の内容を入力して実行します。`incurredOn` には、日本時間での今日の日付を入力します。
+
+   ```json
+   {"type":"TRANSPORTATION","amount":3000,"incurredOn":"<今日の日付（yyyy-MM-dd）>","description":"顧客訪問の交通費","receiptAttached":true}
+   ```
+
+   `201` が返り、`status` は `PENDING_APPROVAL`、`approvalRoute` は `["SUPERVISOR"]` です。応答の `id` を控えます。
+2. 「経費申請を承認する」で、`X-Employee-Id` に `E002`（上長）、`id` に控えた識別子を入力して実行します。`status` は `APPROVED` になります。
+3. 「経費申請を精算する」で、`X-Employee-Id` に `E004`（経理部門の担当者）を入力して実行します。`status` は `SETTLED` になります。
+4. 「経費申請を参照する」で、`id` を入力して実行すると、経費申請の内容と状態を確認できます。
+
+#### 手順2：部門長と経理が加わる経費（150,000円の備品）
+
+1. 「経費を申請する」で、`X-Employee-Id` に `E001` を入力し、次の内容で申請します。`approvalRoute` は `["SUPERVISOR","DEPARTMENT_HEAD","ACCOUNTING"]` になります。
+
+   ```json
+   {"type":"EQUIPMENT","amount":150000,"incurredOn":"<今日の日付（yyyy-MM-dd）>","description":"業務用の備品","receiptAttached":true}
+   ```
+
+2. 「経費申請を承認する」を、`E002`（上長）、`E003`（部門長）、`E004`（経理部門の担当者）の順に実行します。最後の承認で、`status` は `APPROVED` になります。順序を誤ると、`409`（操作を受け付けない）が返ります。
+3. 「経費申請を精算する」を `E004` で実行します。`status` は `SETTLED` になります。
+
+差戻しと再申請を試す場合は、承認の前に「経費申請を差し戻す」を `E002` で実行し、「経費申請を修正して再申請する」を `E001` で実行します。「経費申請を取り下げる」は、承認待ちまたは差戻しの状態のときに、`E001` で実行できます。

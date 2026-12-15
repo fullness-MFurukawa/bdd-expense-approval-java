@@ -27,11 +27,11 @@ import jp.co.fullness.expense.presentation.request.ClaimContentRequest;
 import jp.co.fullness.expense.presentation.response.ExpenseClaimResponse;
 
 /**
- * 申請 API（presentation.md「2. API」）。
+ * 申請 API（presentation.md「2. API」）。OpenAPI の説明は、ExpenseClaimApi に記述する（D-074）。
  */
 @RestController
 @RequestMapping(ExpenseClaimController.BASE_PATH)
-public class ExpenseClaimController {
+public class ExpenseClaimController implements ExpenseClaimApi {
 
 	static final String BASE_PATH = "/api/expense-claims";
 	/** 操作する社員の識別子を指定するヘッダー */
@@ -58,6 +58,7 @@ public class ExpenseClaimController {
 		this.settleUseCase = settleUseCase;
 	}
 
+	@Override
 	@PostMapping
 	public ResponseEntity<ExpenseClaimResponse> submit(@RequestHeader(EMPLOYEE_ID_HEADER) String employeeId,
 			@Valid @RequestBody ClaimContentRequest request) {
@@ -66,17 +67,20 @@ public class ExpenseClaimController {
 				.body(ExpenseClaimResponse.from(claim));
 	}
 
+	@Override
 	@PostMapping("/{id}/approval")
 	public ExpenseClaimResponse approve(@RequestHeader(EMPLOYEE_ID_HEADER) String employeeId, @PathVariable UUID id) {
 		return ExpenseClaimResponse.from(approveUseCase.execute(new ExpenseClaimId(id), new EmployeeId(employeeId)));
 	}
 
+	@Override
 	@PostMapping("/{id}/send-back")
 	public ExpenseClaimResponse sendBack(@RequestHeader(EMPLOYEE_ID_HEADER) String employeeId,
 			@PathVariable UUID id) {
 		return ExpenseClaimResponse.from(sendBackUseCase.execute(new ExpenseClaimId(id), new EmployeeId(employeeId)));
 	}
 
+	@Override
 	@PostMapping("/{id}/resubmission")
 	public ExpenseClaimResponse resubmit(@RequestHeader(EMPLOYEE_ID_HEADER) String employeeId,
 			@PathVariable UUID id, @Valid @RequestBody ClaimContentRequest request) {
@@ -84,17 +88,20 @@ public class ExpenseClaimController {
 				resubmitUseCase.execute(new ExpenseClaimId(id), new EmployeeId(employeeId), request.toContent()));
 	}
 
+	@Override
 	@GetMapping("/{id}")
 	public ExpenseClaimResponse find(@PathVariable UUID id) {
 		return ExpenseClaimResponse.from(findUseCase.execute(new ExpenseClaimId(id)));
 	}
 
+	@Override
 	@PostMapping("/{id}/withdrawal")
 	public ExpenseClaimResponse withdraw(@RequestHeader(EMPLOYEE_ID_HEADER) String employeeId,
 			@PathVariable UUID id) {
 		return ExpenseClaimResponse.from(withdrawUseCase.execute(new ExpenseClaimId(id), new EmployeeId(employeeId)));
 	}
 
+	@Override
 	@PostMapping("/{id}/settlement")
 	public ExpenseClaimResponse settle(@RequestHeader(EMPLOYEE_ID_HEADER) String employeeId, @PathVariable UUID id) {
 		return ExpenseClaimResponse.from(settleUseCase.execute(new ExpenseClaimId(id), new EmployeeId(employeeId)));

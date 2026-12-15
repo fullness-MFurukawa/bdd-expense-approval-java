@@ -149,11 +149,12 @@
 
 ## プレゼンテーション層
 
-プレゼンテーション層のクラスは、`jp.co.fullness.expense.presentation` の配下に、`ExpenseClaimController` を `controller` に、`ClaimContentRequest` を `request` に、`ExpenseClaimResponse` を `response` に、`ApiExceptionHandler` を `handler` に配置します（D-071）。
+プレゼンテーション層のクラスは、`jp.co.fullness.expense.presentation` の配下に、`ExpenseClaimController` と `ExpenseClaimApi` を `controller` に、`ClaimContentRequest` を `request` に、`ExpenseClaimResponse` を `response` に、`ApiExceptionHandler` を `handler` に配置します（D-071）。
 
 | ユビキタス言語 | Java | 備考 |
 |---|---|---|
-| — | `ExpenseClaimController` | 申請 API。実装のために設けた。対応する用語はない。 |
+| — | `ExpenseClaimController` | 申請 API。`ExpenseClaimApi` を実装する。実装のために設けた。対応する用語はない。 |
+| — | `ExpenseClaimApi` | 申請 API の説明（OpenAPI）を記述するインターフェース（`controller`）。実装のために設けた。対応する用語はない。D-074 |
 | 経費申請の内容 | `ClaimContentRequest` | `record`。申請と再申請の要求の本文。 |
 | — | `ExpenseClaimResponse` | `record`。応答の本文。実装のために設けた。対応する用語はない。 |
 | — | `ApiExceptionHandler` | 例外を Problem Details に変換する。実装のために設けた。対応する用語はない。 |

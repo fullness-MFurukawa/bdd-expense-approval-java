@@ -2,8 +2,10 @@ package jp.co.fullness.expense.infrastructure.repository;
 
 import java.util.Optional;
 
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Repository;
 
+import jp.co.fullness.expense.domain.exception.InternalException;
 import jp.co.fullness.expense.domain.model.Employee;
 import jp.co.fullness.expense.domain.model.EmployeeId;
 import jp.co.fullness.expense.domain.repository.EmployeeRepository;
@@ -11,6 +13,10 @@ import jp.co.fullness.expense.infrastructure.entity.EmployeeEntity;
 
 /**
  * 社員のリポジトリの実装。
+ *
+ * <p>データベースへのアクセスの例外（{@link DataAccessException}）は、原因を保持した
+ * {@link InternalException} に変換する（D-072）。保存は、制約違反などをこの処理の中で検出するため、
+ * 直ちにデータベースに反映する（{@code saveAndFlush}）。
  */
 @Repository
 public class JpaEmployeeRepository implements EmployeeRepository {
@@ -23,11 +29,19 @@ public class JpaEmployeeRepository implements EmployeeRepository {
 
 	@Override
 	public void save(Employee employee) {
-		jpaRepository.save(EmployeeEntity.from(employee));
+		try {
+			jpaRepository.saveAndFlush(EmployeeEntity.from(employee));
+		} catch (DataAccessException e) {
+			throw new InternalException("社員の保存に失敗した", e);
+		}
 	}
 
 	@Override
 	public Optional<Employee> findById(EmployeeId id) {
-		return jpaRepository.findById(id.value()).map(EmployeeEntity::toDomain);
+		try {
+			return jpaRepository.findById(id.value()).map(EmployeeEntity::toDomain);
+		} catch (DataAccessException e) {
+			throw new InternalException("社員の取得に失敗した", e);
+		}
 	}
 }

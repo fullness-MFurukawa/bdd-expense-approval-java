@@ -2,6 +2,7 @@ package jp.co.fullness.expense.application.interactor;
 
 import org.springframework.stereotype.Component;
 
+import jp.co.fullness.expense.domain.exception.InternalException;
 import jp.co.fullness.expense.domain.exception.OperationNotAllowedException;
 import jp.co.fullness.expense.domain.model.ApproverRole;
 import jp.co.fullness.expense.domain.model.Employee;
@@ -32,12 +33,12 @@ class OperatorRoleFinder {
 	 * 経費申請に対する、操作する社員の役割を取得する。役割なしの場合は、操作を受け付けない（D-044）。
 	 *
 	 * @throws OperationNotAllowedException 操作する社員が登録されていない場合、または役割なしの場合
-	 * @throws IllegalStateException 経費申請の申請者が登録されていない場合（D-064）
+	 * @throws InternalException 経費申請の申請者が登録されていない場合（D-064、D-072）
 	 */
 	ApproverRole find(ExpenseClaim claim, EmployeeId operatorId) {
 		Employee operator = operatorFinder.find(operatorId);
 		Employee applicant = employeeRepository.findById(claim.applicantId())
-				.orElseThrow(() -> new IllegalStateException("申請者が登録されていない: " + claim.applicantId().value()));
+				.orElseThrow(() -> new InternalException("申請者が登録されていない: " + claim.applicantId().value()));
 		return approverRoleResolver.resolve(operator, applicant).orElseThrow(OperationNotAllowedException::new);
 	}
 }

@@ -70,6 +70,9 @@ jp.co.fullness.expense
 ├── DomainCucumberTest        ドメイン層に対して .feature を実行する起動クラス（@api のシナリオを除く）
 ├── ApiCucumberTest           申請 API に対して .feature を実行する起動クラス
 ├── LayerDependencyTest       層の依存を検証するテスト（ArchUnit）
+├── application.interactor    OperatorRoleFinderTest（D-072）
+├── infrastructure.repository JpaExpenseClaimRepositoryTest、JpaEmployeeRepositoryTest（D-072）
+├── presentation.handler      ApiExceptionHandlerTest（D-072）
 └── steps
     ├── common                ドメイン層と申請 API のステップ定義で共通に使用するパラメータ型
     ├── domain                ドメイン層に対するステップ定義（段階3から段階5）

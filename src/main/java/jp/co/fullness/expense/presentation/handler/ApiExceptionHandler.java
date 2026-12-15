@@ -1,5 +1,7 @@
 package jp.co.fullness.expense.presentation.handler;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.TypeMismatchException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -14,15 +16,21 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 
 import jp.co.fullness.expense.application.exception.ExpenseClaimNotFoundException;
 import jp.co.fullness.expense.domain.exception.ClaimRejectedException;
+import jp.co.fullness.expense.domain.exception.InternalException;
 import jp.co.fullness.expense.domain.exception.OperationNotAllowedException;
 
 /**
  * 例外を Problem Details（RFC 9457）に変換する（presentation.md「4. 失敗の応答」）。
  *
  * <p>ヘッダーの未指定と、読み取れない本文（規程にない種別など）は、継承元の処理で 400 になる。
+ *
+ * <p>システムの内部のエラー（InternalException）と、扱っていない例外は、500 とする。応答には原因の詳細を含めず、
+ * 原因はログに出力する（D-072）。
  */
 @RestControllerAdvice
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
+
+	private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
 	/** 申請を受け付けない場合の状態コード */
 	private static final HttpStatusCode UNPROCESSABLE = HttpStatusCode.valueOf(422);
@@ -51,6 +59,28 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 	@ExceptionHandler(ExpenseClaimNotFoundException.class)
 	public ProblemDetail handleNotFound(ExpenseClaimNotFoundException e) {
 		return ProblemDetail.forStatus(HttpStatus.NOT_FOUND);
+	}
+
+	/**
+	 * システムの内部のエラー：500。文面は含めない。原因はログに出力する（D-072）。
+	 */
+	@ExceptionHandler(InternalException.class)
+	public ProblemDetail handleInternal(InternalException e) {
+		return internalServerError(e);
+	}
+
+	/**
+	 * 扱っていない例外：500。システムの内部のエラーと同じ応答とする（D-072）。
+	 * トランザクションの開始とコミットの際のエラーは、ここで扱う。
+	 */
+	@ExceptionHandler(Exception.class)
+	public ProblemDetail handleUnexpected(Exception e) {
+		return internalServerError(e);
+	}
+
+	private ProblemDetail internalServerError(Exception e) {
+		log.error("システムの内部のエラー", e);
+		return ProblemDetail.forStatus(HttpStatus.INTERNAL_SERVER_ERROR);
 	}
 
 	/**

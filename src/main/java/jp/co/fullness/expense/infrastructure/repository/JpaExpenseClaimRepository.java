@@ -5,11 +5,11 @@ import java.util.Optional;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Repository;
 
-import jp.co.fullness.expense.domain.exception.InternalException;
 import jp.co.fullness.expense.domain.model.ExpenseClaim;
 import jp.co.fullness.expense.domain.model.ExpenseClaimId;
 import jp.co.fullness.expense.domain.repository.ExpenseClaimRepository;
 import jp.co.fullness.expense.infrastructure.entity.ExpenseClaimEntity;
+import jp.co.fullness.expense.shared.exception.InternalException;
 
 /**
  * 経費申請のリポジトリの実装。

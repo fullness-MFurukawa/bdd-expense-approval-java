@@ -16,8 +16,8 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 
 import jp.co.fullness.expense.application.exception.ExpenseClaimNotFoundException;
 import jp.co.fullness.expense.domain.exception.ClaimRejectedException;
-import jp.co.fullness.expense.domain.exception.InternalException;
 import jp.co.fullness.expense.domain.exception.OperationNotAllowedException;
+import jp.co.fullness.expense.shared.exception.InternalException;
 
 /**
  * 例外を Problem Details（RFC 9457）に変換する（presentation.md「4. 失敗の応答」）。

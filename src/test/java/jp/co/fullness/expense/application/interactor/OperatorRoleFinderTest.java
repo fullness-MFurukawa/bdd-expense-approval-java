@@ -10,7 +10,6 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
-import jp.co.fullness.expense.domain.exception.InternalException;
 import jp.co.fullness.expense.domain.model.ApprovalRoute;
 import jp.co.fullness.expense.domain.model.ApproverRole;
 import jp.co.fullness.expense.domain.model.ClaimStatus;
@@ -22,6 +21,7 @@ import jp.co.fullness.expense.domain.model.ExpenseType;
 import jp.co.fullness.expense.domain.model.Money;
 import jp.co.fullness.expense.domain.repository.EmployeeRepository;
 import jp.co.fullness.expense.domain.service.ApproverRoleResolver;
+import jp.co.fullness.expense.shared.exception.InternalException;
 
 /**
  * 経費申請の申請者が登録されていない場合に、InternalException を送出することを検証する（D-064、D-072）。

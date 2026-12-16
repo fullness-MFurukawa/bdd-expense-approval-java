@@ -9,9 +9,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 
-import jp.co.fullness.expense.domain.exception.InternalException;
 import jp.co.fullness.expense.domain.model.Employee;
 import jp.co.fullness.expense.domain.model.EmployeeId;
+import jp.co.fullness.expense.shared.exception.InternalException;
 
 /**
  * 社員のリポジトリの実装が、データベースへのアクセスの例外を InternalException に変換することを検証する（D-072）。

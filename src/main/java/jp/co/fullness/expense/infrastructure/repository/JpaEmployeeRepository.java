@@ -5,11 +5,11 @@ import java.util.Optional;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Repository;
 
-import jp.co.fullness.expense.domain.exception.InternalException;
 import jp.co.fullness.expense.domain.model.Employee;
 import jp.co.fullness.expense.domain.model.EmployeeId;
 import jp.co.fullness.expense.domain.repository.EmployeeRepository;
 import jp.co.fullness.expense.infrastructure.entity.EmployeeEntity;
+import jp.co.fullness.expense.shared.exception.InternalException;
 
 /**
  * 社員のリポジトリの実装。

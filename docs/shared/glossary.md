@@ -105,7 +105,7 @@
 | 申請を受け付けない | `ClaimRejectedException` | 受け付けない理由（`RejectionReason`）を保持する。 |
 | 操作を受け付けない | `OperationNotAllowedException` | 文面は保持しない。 |
 | 経費申請が存在しない | `ExpenseClaimNotFoundException` | アプリケーション層（`application.exception`）に置く。REQ-5-E1 |
-| — | `InternalException` | システムの内部のエラー（データベースへのアクセスの失敗、データの不整合）。ドメイン層（`domain.exception`）に置く。業務上の失敗とは区別する。原因の例外を保持する。実装のために設けた。対応する用語はない。D-072 |
+| — | `InternalException` | システムの内部のエラー（データベースへのアクセスの失敗、データの不整合）。層に属さない共通のパッケージ（`shared.exception`）に置く。業務上の失敗とは区別する。原因の例外を保持する。実装のために設けた。対応する用語はない。D-072、D-075 |
 
 ## アプリケーション層
 

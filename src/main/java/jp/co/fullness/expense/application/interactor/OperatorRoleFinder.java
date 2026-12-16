@@ -2,7 +2,6 @@ package jp.co.fullness.expense.application.interactor;
 
 import org.springframework.stereotype.Component;
 
-import jp.co.fullness.expense.domain.exception.InternalException;
 import jp.co.fullness.expense.domain.exception.OperationNotAllowedException;
 import jp.co.fullness.expense.domain.model.ApproverRole;
 import jp.co.fullness.expense.domain.model.Employee;
@@ -10,6 +9,7 @@ import jp.co.fullness.expense.domain.model.EmployeeId;
 import jp.co.fullness.expense.domain.model.ExpenseClaim;
 import jp.co.fullness.expense.domain.repository.EmployeeRepository;
 import jp.co.fullness.expense.domain.service.ApproverRoleResolver;
+import jp.co.fullness.expense.shared.exception.InternalException;
 
 /**
  * 操作する社員の役割を取得する、インタラクターの共通の部品（application.md「操作する社員の役割」、D-070）。

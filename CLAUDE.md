@@ -60,6 +60,7 @@
 - 各層のパッケージは、クラスの種類ごとに分ける（`docs/design/architecture.md`「2. パッケージ構成」）。
 - Lombok は使用しない。
 - OpenAPI のアノテーション（springdoc-openapi）は、プレゼンテーション層だけで使用する。申請 API の説明は、`presentation.controller` の `ExpenseClaimApi` に記述する。
+- `jp.co.fullness.expense.shared` は、層ではなく、どの層にも属さない共通のパッケージである。Java の標準ライブラリと shared 自身だけに依存させる。ドメイン層は、shared を参照しない。システムの内部のエラー（`InternalException`）は、`shared.exception` に置く。
 - 層の依存は、`LayerDependencyTest`（ArchUnit）で検証する。層の規則を変更した場合は、同じ作業の中で `LayerDependencyTest` も更新する。
 
 ### 命名

@@ -28,8 +28,8 @@ import jp.co.fullness.expense.application.usecase.SendBackExpenseClaimUseCase;
 import jp.co.fullness.expense.application.usecase.SettleExpenseClaimUseCase;
 import jp.co.fullness.expense.application.usecase.SubmitExpenseClaimUseCase;
 import jp.co.fullness.expense.application.usecase.WithdrawExpenseClaimUseCase;
-import jp.co.fullness.expense.domain.exception.InternalException;
 import jp.co.fullness.expense.presentation.controller.ExpenseClaimController;
+import jp.co.fullness.expense.shared.exception.InternalException;
 
 /**
  * システムの内部のエラーと、扱っていない例外を、500 の Problem Details に変換することを検証する（D-072）。

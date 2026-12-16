@@ -37,7 +37,7 @@ JPA 用のクラスは、ドメイン層のクラスとは別に作成します�
 
 ### データベースへのアクセスのエラー
 
-リポジトリの実装は、データベースへのアクセスの例外（Spring の `DataAccessException`）を捕まえ、原因の例外を保持した `InternalException`（`domain.exception`）に変換します（D-072）。上位の層は、Spring や JPA の例外の型に依存しません。
+リポジトリの実装は、データベースへのアクセスの例外（Spring の `DataAccessException`）を捕まえ、原因の例外を保持した `InternalException`（`shared.exception`）に変換します（D-072、D-075）。上位の層は、Spring や JPA の例外の型に依存しません。
 
 - 保存する処理は、`saveAndFlush` で直ちにデータベースに反映します。制約違反などを、トランザクションのコミットまで持ち越さず、リポジトリの処理の中で検出して変換するためです。
 - トランザクションの開始とコミットの際のエラーは、リポジトリの処理の外で発生するため、変換しません。プレゼンテーション層の `ApiExceptionHandler` が、扱っていない例外として 500 にします（`presentation.md`「システムの内部のエラー（500）」）。

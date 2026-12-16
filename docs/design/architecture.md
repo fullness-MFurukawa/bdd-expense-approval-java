@@ -25,7 +25,19 @@ OpenAPI のアノテーション（springdoc-openapi、`io.swagger.v3.oas.annota
 
 ドメインサービスには、ドメイン層で定義したアノテーション `@DomainService` を付けます。このアノテーションは Spring に依存しません。設定（`config`）の `DomainServiceConfiguration` が、`@DomainService` が付いたクラスを Spring に登録します。
 
-層の依存は、ArchUnit を使用したテスト `LayerDependencyTest` で検証します（D-068）。検証の対象は `src/main` のクラスだけです。規則は次の7つです。
+### 層に属さない共通のパッケージ（shared）
+
+`shared` は層ではなく、どの層にも属さない共通のパッケージです（D-075）。ドメインモデルが使用せず、複数の層で使用するクラスを置きます。`shared` は、Java の標準ライブラリと `shared` 自身だけに依存します。アプリケーション層、インフラストラクチャ層、プレゼンテーション層、設定は、`shared` を参照できます。ドメイン層は、`shared` を参照しません。
+
+データベースへのアクセスの失敗や、データの不整合は、業務上の失敗とは区別し、システムの内部のエラー（`InternalException`）で表します（D-072）。`InternalException` は、`shared.exception` に置きます。ドメインモデルは送出せず、リポジトリの実装（インフラストラクチャ層）とアプリケーション層が送出します。プレゼンテーション層が 500 の応答に変換します（`presentation.md`「4. 失敗の応答」）。メッセージは開発者向けであり、応答には含めません。
+
+| 例外 | 表すもの | 保持する情報 |
+|---|---|---|
+| システムの内部のエラー（`InternalException`） | データベースへのアクセスの失敗、データの不整合 | 開発者向けのメッセージ。変換した場合は、原因の例外 |
+
+### 層の依存の検証
+
+層の依存は、ArchUnit を使用したテスト `LayerDependencyTest` で検証します（D-068）。検証の対象は `src/main` のクラスだけです。規則は次の8つです。
 
 | 規則 | メソッド名 |
 |---|---|
@@ -36,6 +48,7 @@ OpenAPI のアノテーション（springdoc-openapi、`io.swagger.v3.oas.annota
 | プレゼンテーション層は、インフラストラクチャ層に依存しない | `presentationDoesNotDependOnInfrastructure` |
 | プレゼンテーション層は、アプリケーション層のインタラクターに依存しない | `presentationDoesNotDependOnInteractor` |
 | プレゼンテーション層以外のクラスは、OpenAPI のアノテーション（`io.swagger..`）に依存しない | `onlyPresentationDependsOnOpenApi` |
+| shared は、Java の標準ライブラリと shared 自身だけに依存する | `sharedDependsOnlyOnJavaStandardLibraryAndItself` |
 
 層の規則を変更した場合は、`LayerDependencyTest` も同じ作業の中で更新します。
 
@@ -63,7 +76,9 @@ jp.co.fullness.expense
 │   ├── request               要求の本文
 │   ├── response              応答の本文
 │   └── handler               例外を失敗の応答に変換するクラス
-└── config                    設定。ドメインサービスと時計を Spring に登録する（段階6）
+├── config                    設定。ドメインサービスと時計を Spring に登録する（段階6）
+└── shared                    層に属さない共通のパッケージ（D-075）
+    └── exception             システムの内部のエラーを表す例外
 ```
 
 テスト側のパッケージ構成は、次のとおりです。

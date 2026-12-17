@@ -8,7 +8,7 @@
 
 ![アーキテクチャ図](images/architecture.png)
 
-図の要素のうち、shared の Adapter のインターフェイスと、インフラストラクチャ層の Adapter は実装済みです（D-093）。アプリケーション層とプレゼンテーション層の Adapter、ドメイン層の Factory、アプリケーション層の Command と Result は未実装であり、今後追加する予定です。
+図の要素のうち、shared の Adapter のインターフェイス、インフラストラクチャ層の Adapter、ドメイン層の Factory は実装済みです（D-093、D-094）。アプリケーション層とプレゼンテーション層の Adapter、アプリケーション層の Command と Result は未実装であり、今後追加する予定です。
 
 | 層 | 責務 | 依存してよい層 | 設計の文書 |
 |---|---|---|---|
@@ -29,6 +29,8 @@ OpenAPI のアノテーション（springdoc-openapi、`io.swagger.v3.oas.annota
 
 ドメインサービスには、ドメイン層で定義したアノテーション `@DomainService` を付けます。このアノテーションは Spring に依存しません。設定（`config`）の `DomainServiceConfiguration` が、`@DomainService` が付いたクラスを Spring に登録します。
 
+Factory の実装には、ドメイン層で定義したアノテーション `@DomainFactory` を付けます。このアノテーションも Spring に依存しません。設定の `DomainFactoryConfiguration` が、`@DomainFactory` が付いたクラスを Spring に登録します（D-094）。
+
 ### 層に属さない共通のパッケージ（shared）
 
 `shared` は層ではなく、どの層にも属さない共通のパッケージです（D-075）。ドメインモデルが使用せず、複数の層で使用するクラスを置きます。`shared` は、Java の標準ライブラリと `shared` 自身だけに依存します。アプリケーション層、インフラストラクチャ層、プレゼンテーション層、設定は、`shared` を参照できます。ドメイン層は、`shared` を参照しません。
@@ -48,7 +50,7 @@ OpenAPI のアノテーション（springdoc-openapi、`io.swagger.v3.oas.annota
 
 ### 層の依存の検証
 
-層の依存は、ArchUnit を使用したテスト `LayerDependencyTest` で検証します（D-068）。検証の対象は `src/main` のクラスだけです。規則は次の9つです。
+層の依存は、ArchUnit を使用したテスト `LayerDependencyTest` で検証します（D-068）。検証の対象は `src/main` のクラスだけです。規則は次の10個です。
 
 | 規則 | メソッド名 |
 |---|---|
@@ -61,6 +63,7 @@ OpenAPI のアノテーション（springdoc-openapi、`io.swagger.v3.oas.annota
 | プレゼンテーション層以外のクラスは、OpenAPI のアノテーション（`io.swagger..`）に依存しない | `onlyPresentationDependsOnOpenApi` |
 | shared は、Java の標準ライブラリと shared 自身だけに依存する | `sharedDependsOnlyOnJavaStandardLibraryAndItself` |
 | shared の Adapter を実装するクラスは、各層の `adapter` パッケージに置く | `adapterImplementationsResideInAdapterPackage` |
+| `ExpenseClaim` のコンストラクタを呼び出すのは、`ExpenseClaim` と `ExpenseClaimFactoryImpl` だけである | `onlyFactoryCreatesExpenseClaim` |
 
 層の規則を変更した場合は、`LayerDependencyTest` も同じ作業の中で更新します。
 
@@ -71,8 +74,9 @@ OpenAPI のアノテーション（springdoc-openapi、`io.swagger.v3.oas.annota
 ```
 jp.co.fullness.expense
 ├── domain                    ドメイン層（段階3から）
-│   ├── model                 エンティティ、値オブジェクト
+│   ├── model                 エンティティ、値オブジェクト、Factory の実装と組み立ての元になる値
 │   ├── service               ドメインサービスと、@DomainService
+│   ├── factory               Factory のインターフェイスと、@DomainFactory（D-094）
 │   ├── repository            リポジトリのインターフェイス（段階6）
 │   └── exception             業務上の失敗を表す例外
 ├── application               アプリケーション層（段階6）
@@ -89,7 +93,7 @@ jp.co.fullness.expense
 │   ├── request               要求の本文
 │   ├── response              応答の本文
 │   └── handler               例外を失敗の応答に変換するクラス
-├── config                    設定。ドメインサービスと時計を Spring に登録する（段階6）
+├── config                    設定。ドメインサービス、Factory、時計を Spring に登録する（段階6）
 └── shared                    層に属さない共通のパッケージ（D-075）
     ├── adapter               変換のインターフェイス（D-093）
     └── exception             システムの内部のエラーを表す例外

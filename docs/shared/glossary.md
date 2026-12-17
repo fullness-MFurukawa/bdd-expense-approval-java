@@ -8,7 +8,7 @@
 
 ## ドメインモデル
 
-ドメイン層（`jp.co.fullness.expense.domain`）のクラスは、エンティティと値オブジェクトを `model` に、ドメインサービスと `DomainService` を `service` に、リポジトリのインターフェイスを `repository` に、例外を `exception` に配置します。
+ドメイン層（`jp.co.fullness.expense.domain`）のクラスは、エンティティと値オブジェクト、Factory の実装と組み立ての元になる値を `model` に、ドメインサービスと `DomainService` を `service` に、Factory のインターフェイスと `DomainFactory` を `factory` に、リポジトリのインターフェイスを `repository` に、例外を `exception` に配置します。
 
 | ユビキタス言語 | 分類 | Java | 備考 |
 |---|---|---|---|
@@ -28,6 +28,10 @@
 | — | リポジトリ | `ExpenseClaimRepository` | インターフェイス。実装はインフラストラクチャ層に置く。実装のために設けた。対応する用語はない。 |
 | — | リポジトリ | `EmployeeRepository` | インターフェイス。実装はインフラストラクチャ層に置く。実装のために設けた。対応する用語はない。 |
 | — | アノテーション | `DomainService` | ドメインサービスに付ける。Spring に依存しない。実装のために設けた。対応する用語はない。 |
+| — | アノテーション | `DomainFactory` | Factory の実装に付ける。Spring に依存しない。実装のために設けた。対応する用語はない。D-094 |
+| — | Factory | `Factory` | インターフェイス（`factory`）。組み立ての元になる値 `S` から集約 `T` を組み立てる（`create`）。実装のために設けた。対応する用語はない。D-094 |
+| — | Factory | `ExpenseClaimFactoryImpl` | `Factory<ExpenseClaimSnapshot, ExpenseClaim>` の実装（`model`）。経費申請を組み立てるだけとし、検証と承認ルートの決定は行わない。経費申請の復元は、この Factory を通す。インフラストラクチャ層の Adapter と、ドメイン層の単体テストのステップ定義（前提の作成）から使用する。実装のために設けた。対応する用語はない。D-094 |
+| — | 値 | `ExpenseClaimSnapshot` | `record`（`model`）。経費申請の組み立ての元になる値。項目は、識別子、申請者、種別、金額、発生日、摘要、領収書の有無、状態、承認ルート、承認の記録。値を保持するだけとする。実装のために設けた。対応する用語はない。D-094 |
 
 ## 列挙の値
 
@@ -90,7 +94,6 @@
 | 申請の検証 | `SubmissionPolicy` | `validate` | 引数は、金額（`Money`）、発生日（`LocalDate`）、領収書の有無（`boolean`）、申請日（`LocalDate`）。戻り値はなし。受け付けない場合は `ClaimRejectedException` を送出する。 | REQ-1-E1 から REQ-1-E4、REQ-4-E3。検証の順序はこのクラスにまとめる。 |
 | 次の承認者 | `ApprovalRoute` | `nextApprover` | 引数は、承認の記録（`List<ApproverRole>`）。戻り値は `Optional<ApproverRole>`。承認ルートのすべての役割が承認した場合は空。 | REQ-2。`ExpenseClaim.nextApprover` は、この処理に委ねる。 |
 | — | `Money` | `isGreaterThan` | 引数は、比べる金額（`Money`）。戻り値は `boolean`。 | 基準額との比較に使用する。「以下」は、この結果の否定で表す。実装のために設けた。対応する用語はない。 |
-| — | `ExpenseClaim` | `restore` | 引数は、識別子、申請者、種別、金額、発生日、摘要、領収書の有無、状態、承認ルート、承認の記録。戻り値は `ExpenseClaim`。 | `static`。保存された内容から経費申請を復元する。検証と承認ルートの決定は行わない。`BidirectionalAdapter.restore`（変換先から変換元を復元する）とは別の処理である。インフラストラクチャ層の Adapter と、ドメイン層の単体テストのステップ定義（前提の作成）から使用する。実装のために設けた。対応する用語はない。 |
 | — | `ExpenseClaimId` | `generate` | 戻り値は、新しい `ExpenseClaimId`。 | `static`。`UUID` を生成する。実装のために設けた。対応する用語はない。 |
 | 役割の判定 | `ApproverRoleResolver` | `resolve` | 引数は、操作する社員（`Employee`）、申請者（`Employee`）。戻り値は `Optional<ApproverRole>`。空は役割なしを表す。 | 判定の順序は、要件定義「6. 制約と前提」に従う。 |
 | — | `ExpenseClaimRepository` | `save` | 引数は、`ExpenseClaim`。 | 実装のために設けた。対応する用語はない。 |
@@ -139,7 +142,7 @@
 
 | ユビキタス言語 | Java | 備考 |
 |---|---|---|
-| — | `ExpenseClaimEntityAdapter` | `ExpenseClaim` と `ExpenseClaimEntity` を相互に変換する（`adapter`）。`BidirectionalAdapter` を実装する。復元は `ExpenseClaim.restore` で行う。実装のために設けた。対応する用語はない。D-093 |
+| — | `ExpenseClaimEntityAdapter` | `ExpenseClaim` と `ExpenseClaimEntity` を相互に変換する（`adapter`）。`BidirectionalAdapter` を実装する。復元は、`ExpenseClaimSnapshot` を作成し、Factory（`create`）で行う。Factory はインターフェイスの型で受け取る。実装のために設けた。対応する用語はない。D-093 |
 | — | `EmployeeEntityAdapter` | `Employee` と `EmployeeEntity` を相互に変換する（`adapter`）。`BidirectionalAdapter` を実装する。実装のために設けた。対応する用語はない。D-093 |
 | — | `ExpenseClaimEntity` | 経費申請を保存する JPA 用のクラス。値の保持だけを担当する。実装のために設けた。対応する用語はない。 |
 | — | `EmployeeEntity` | 社員を保存する JPA 用のクラス。値の保持だけを担当する。実装のために設けた。対応する用語はない。 |
@@ -168,7 +171,7 @@
 | ユビキタス言語 | Java | 備考 |
 |---|---|---|
 | — | `Adapter` | 変換元 `S` を変換先 `T` に変換するインターフェイス（`convert`）。各層の Adapter が実装する。実装のために設けた。対応する用語はない。D-093 |
-| — | `BidirectionalAdapter` | `Adapter` を継承し、変換先 `T` から変換元 `S` を復元する（`restore`）インターフェイス。`ExpenseClaim.restore`（保存された内容から経費申請を復元する）とは別の処理である。実装のために設けた。対応する用語はない。D-093 |
+| — | `BidirectionalAdapter` | `Adapter` を継承し、変換先 `T` から変換元 `S` を復元する（`restore`）インターフェイス。実装のために設けた。対応する用語はない。D-093 |
 
 ## 設定
 
@@ -177,6 +180,7 @@
 | ユビキタス言語 | Java | 備考 |
 |---|---|---|
 | — | `DomainServiceConfiguration` | `DomainService` が付いたクラスを Spring に登録する。実装のために設けた。対応する用語はない。 |
+| — | `DomainFactoryConfiguration` | `DomainFactory` が付いたクラスを Spring に登録する。実装のために設けた。対応する用語はない。D-094 |
 | — | `ClockConfiguration` | 時計（`java.time.Clock`）を登録する。実装のために設けた。対応する用語はない。 |
 
 ## ステップ定義

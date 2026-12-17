@@ -26,7 +26,7 @@ JPA 用のクラスは、ドメイン層のクラスとは別に作成します�
 ドメイン層のクラスと JPA 用のクラスの相互の変換は、Adapter（`BidirectionalAdapter` の実装）が行います（D-093）。リポジトリの実装は、Adapter を使用して変換します。
 
 - 保存する（`convert`）：経費申請の属性を、JPA 用のクラスに写す。
-- 取得する（`restore`）：JPA 用のクラスの内容から、`ExpenseClaim.restore` で経費申請を復元する。検証と承認ルートの決定は行わない。
+- 取得する（`restore`）：JPA 用のクラスの内容から `ExpenseClaimSnapshot` を作成し、Factory の `create` で経費申請を組み立てる。検証と承認ルートの決定は行わない。Adapter は、Factory をインターフェイスの型（`Factory<ExpenseClaimSnapshot, ExpenseClaim>`）で受け取る（D-094）。
 
 | 経費申請の属性 | 保存の形 |
 |---|---|

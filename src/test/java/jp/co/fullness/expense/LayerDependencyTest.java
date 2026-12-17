@@ -1,6 +1,7 @@
 package jp.co.fullness.expense;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.constructors;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 import org.junit.jupiter.api.BeforeAll;
@@ -10,10 +11,12 @@ import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 
+import jp.co.fullness.expense.domain.model.ExpenseClaim;
+import jp.co.fullness.expense.domain.model.ExpenseClaimFactoryImpl;
 import jp.co.fullness.expense.shared.adapter.Adapter;
 
 /**
- * 層の依存を検証する（architecture.md「1. 層構成」、D-055、D-059、D-074、D-075、D-093）。
+ * 層の依存を検証する（architecture.md「1. 層構成」、D-055、D-059、D-074、D-075、D-093、D-094）。
  *
  * <p>検証の対象は、src/main のクラスだけとする。
  */
@@ -116,6 +119,14 @@ class LayerDependencyTest {
 		classes().that().implement(Adapter.class).and().resideOutsideOfPackage(SHARED_ADAPTER)
 				.should().resideInAPackage(ADAPTER)
 				.as("shared の Adapter を実装するクラスは、各層の adapter パッケージに置く")
+				.check(importedClasses);
+	}
+
+	@Test
+	void onlyFactoryCreatesExpenseClaim() {
+		constructors().that().areDeclaredIn(ExpenseClaim.class)
+				.should().onlyBeCalled().byClassesThat().belongToAnyOf(ExpenseClaim.class, ExpenseClaimFactoryImpl.class)
+				.as("ExpenseClaim のコンストラクタを呼び出すのは、ExpenseClaim と ExpenseClaimFactoryImpl だけである")
 				.check(importedClasses);
 	}
 }

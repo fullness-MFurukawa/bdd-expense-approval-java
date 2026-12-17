@@ -36,7 +36,11 @@ public class ExpenseClaim {
 	/** 承認の記録（承認した役割を、承認の順序で保持する） */
 	private List<ApproverRole> approvedRoles;
 
-	private ExpenseClaim(ExpenseClaimId id, EmployeeId applicantId, ExpenseType type, Money amount,
+	/**
+	 * 経費申請を組み立てる。申請する処理と、復元（{@link ExpenseClaimFactoryImpl}）だけが使用する（D-094）。
+	 * 検証と承認ルートの決定は行わない。
+	 */
+	ExpenseClaim(ExpenseClaimId id, EmployeeId applicantId, ExpenseType type, Money amount,
 			LocalDate incurredOn, String description, boolean receiptAttached, ClaimStatus status,
 			ApprovalRoute approvalRoute, List<ApproverRole> approvedRoles) {
 		this.id = id;
@@ -66,20 +70,6 @@ public class ExpenseClaim {
 		ApprovalRoute approvalRoute = approvalRoutePolicy.decide(type, amount);
 		return new ExpenseClaim(ExpenseClaimId.generate(), applicantId, type, amount, incurredOn, description,
 				receiptAttached, ClaimStatus.PENDING_APPROVAL, approvalRoute, new ArrayList<>());
-	}
-
-	/**
-	 * 保存された内容から経費申請を復元する。検証と承認ルートの決定は行わない。
-	 *
-	 * <p>インフラストラクチャ層の Adapter と、ドメイン層の単体テスト（前提の経費申請の作成）から使用する。
-	 *
-	 * @return 復元した経費申請
-	 */
-	public static ExpenseClaim restore(ExpenseClaimId id, EmployeeId applicantId, ExpenseType type, Money amount,
-			LocalDate incurredOn, String description, boolean receiptAttached, ClaimStatus status,
-			ApprovalRoute approvalRoute, List<ApproverRole> approvedRoles) {
-		return new ExpenseClaim(id, applicantId, type, amount, incurredOn, description, receiptAttached, status,
-				approvalRoute, new ArrayList<>(approvedRoles));
 	}
 
 	/**

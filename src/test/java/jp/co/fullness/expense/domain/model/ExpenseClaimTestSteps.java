@@ -21,6 +21,7 @@ import jp.co.fullness.expense.steps.unit.ScenarioContext;
  * <p>業務の規則は記述しない。ExpenseClaim の呼び出しと、結果の検証だけを行う。
  * 申請の検証と承認ルートの決定は、ExpenseClaim が担当しないため、テストダブルに替える。
  * 申請と再申請の後の承認ルートは ScenarioContext に設定し、共通ステップ（steps.unit）で検証する。
+ * 前提の経費申請は、Factory（ExpenseClaimFactoryImpl）で、状態、承認ルート、承認の記録を指定して作成する（D-094）。
  */
 public class ExpenseClaimTestSteps {
 
@@ -45,6 +46,9 @@ public class ExpenseClaimTestSteps {
 	private static final boolean RECEIPT_ATTACHED = true;
 
 	private final ScenarioContext context;
+
+	/** 前提の経費申請を組み立てる Factory */
+	private final ExpenseClaimFactoryImpl factory = new ExpenseClaimFactoryImpl();
 
 	/** 申請の検証が受け付けない理由。null なら申請を受け付ける */
 	private RejectionReason rejectionReason;
@@ -85,36 +89,41 @@ public class ExpenseClaimTestSteps {
 
 	@前提("承認ルートが {承認ルート} の経費申請がある")
 	public void claimWithApprovalRouteExists(ApprovalRoute approvalRoute) {
-		claim = ExpenseClaim.restore(ExpenseClaimId.generate(), APPLICANT_ID, DEFAULT_TYPE, DEFAULT_AMOUNT,
-				INCURRED_ON, DESCRIPTION, RECEIPT_ATTACHED, ClaimStatus.PENDING_APPROVAL, approvalRoute, List.of());
+		claim = factory.create(new ExpenseClaimSnapshot(
+				ExpenseClaimId.generate(), APPLICANT_ID, DEFAULT_TYPE, DEFAULT_AMOUNT,
+				INCURRED_ON, DESCRIPTION, RECEIPT_ATTACHED, ClaimStatus.PENDING_APPROVAL, approvalRoute, List.of()));
 	}
 
 	@前提("状態が {状態} の経費申請がある")
 	public void claimWithStatusExists(ClaimStatus status) {
-		claim = ExpenseClaim.restore(ExpenseClaimId.generate(), APPLICANT_ID, DEFAULT_TYPE, DEFAULT_AMOUNT,
+		claim = factory.create(new ExpenseClaimSnapshot(
+				ExpenseClaimId.generate(), APPLICANT_ID, DEFAULT_TYPE, DEFAULT_AMOUNT,
 				INCURRED_ON, DESCRIPTION, RECEIPT_ATTACHED, status, DEFAULT_APPROVAL_ROUTE,
-				approvedRolesConsistentWith(status));
+				approvedRolesConsistentWith(status)));
 	}
 
 	@前提("承認の記録は {承認の記録} である")
 	public void approvedRolesAre(List<ApproverRole> approvedRoles) {
-		claim = ExpenseClaim.restore(claim.id(), claim.applicantId(), claim.type(), claim.amount(),
+		claim = factory.create(new ExpenseClaimSnapshot(
+				claim.id(), claim.applicantId(), claim.type(), claim.amount(),
 				claim.incurredOn(), claim.description(), claim.receiptAttached(), claim.status(),
-				claim.approvalRoute(), approvedRoles);
+				claim.approvalRoute(), approvedRoles));
 	}
 
 	@前提("経費申請の状態は {状態} である")
 	public void claimStatusIs(ClaimStatus status) {
-		claim = ExpenseClaim.restore(claim.id(), claim.applicantId(), claim.type(), claim.amount(),
+		claim = factory.create(new ExpenseClaimSnapshot(
+				claim.id(), claim.applicantId(), claim.type(), claim.amount(),
 				claim.incurredOn(), claim.description(), claim.receiptAttached(), status,
-				claim.approvalRoute(), claim.approvedRoles());
+				claim.approvalRoute(), claim.approvedRoles()));
 	}
 
 	@前提("経費申請の内容は {金額} の {種別} である")
 	public void claimContentIs(Money amount, ExpenseType type) {
-		claim = ExpenseClaim.restore(claim.id(), claim.applicantId(), type, amount,
+		claim = factory.create(new ExpenseClaimSnapshot(
+				claim.id(), claim.applicantId(), type, amount,
 				claim.incurredOn(), claim.description(), claim.receiptAttached(), claim.status(),
-				claim.approvalRoute(), claim.approvedRoles());
+				claim.approvalRoute(), claim.approvedRoles()));
 	}
 
 	@前提("承認ルートの決定の結果は {承認ルート} である")

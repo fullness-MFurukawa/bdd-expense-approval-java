@@ -22,6 +22,7 @@
 | 社員 | エンティティ | 社員の識別子、上長である社員の識別子、部門長である社員の識別子、経理部門の担当者であるかどうかを保持する。 | REQ-2、REQ-3、REQ-7 |
 | 役割の判定 | ドメインサービス | 操作する社員と申請者から、操作する社員の役割を定める。 | REQ-2、REQ-3、REQ-7 |
 | （リポジトリ） | インターフェイス | 経費申請と社員を、保存する、識別子で取得する。実装はインフラストラクチャ層に置く。 | REQ-1 から REQ-7 |
+| （Factory） | インターフェイスと実装 | 組み立ての元になる値から、経費申請を組み立てる。検証と承認ルートの決定は行わない。 | REQ-1 から REQ-7 |
 
 ### 構成要素の関係
 
@@ -73,7 +74,12 @@
 
 経費申請の識別子は、申請する処理の中で生成します（`ExpenseClaimId.generate()`）。
 
-保存された内容から経費申請を復元する処理（`ExpenseClaim.restore`）は、検証と承認ルートの決定を行わず、保存された状態、承認ルート、承認の記録をそのまま復元します。この処理は、インフラストラクチャ層の Adapter と、ドメイン層の単体テストのステップ定義（前提の経費申請の作成）から使用します（D-077）。
+保存された内容からの経費申請の復元は、Factory を通す方法だけとします（D-094）。Factory のインターフェイス `Factory<S, T>`（`create`）は `factory` に置き、その実装 `ExpenseClaimFactoryImpl` は `model` に置きます。`ExpenseClaimFactoryImpl` は、組み立ての元になる値（`ExpenseClaimSnapshot`）から、集約を組み立てるだけです。検証と承認ルートの決定を行わず、保存された状態、承認ルート、承認の記録をそのまま与えます。
+
+- `ExpenseClaimSnapshot` は `record` とし、値を保持するだけとします。項目は、識別子、申請者、種別、金額、発生日、摘要、領収書の有無、状態、承認ルート、承認の記録です。
+- `ExpenseClaim` のコンストラクタは package-private とし、申請する処理と `ExpenseClaimFactoryImpl` だけが呼び出します。この規則は `LayerDependencyTest` で検証します（`onlyFactoryCreatesExpenseClaim`）。
+- Factory は、インフラストラクチャ層の Adapter と、ドメイン層の単体テストのステップ定義（前提の経費申請の作成）から使用します（D-077）。
+- `ExpenseClaimFactoryImpl` には `@DomainFactory` を付け、設定の `DomainFactoryConfiguration` が Spring に登録します。社員には Factory を設けません。
 
 ### リポジトリ
 

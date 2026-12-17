@@ -17,7 +17,9 @@ import jp.co.fullness.expense.domain.model.ApproverRole;
 import jp.co.fullness.expense.domain.model.ClaimStatus;
 import jp.co.fullness.expense.domain.model.EmployeeId;
 import jp.co.fullness.expense.domain.model.ExpenseClaim;
+import jp.co.fullness.expense.domain.model.ExpenseClaimFactoryImpl;
 import jp.co.fullness.expense.domain.model.ExpenseClaimId;
+import jp.co.fullness.expense.domain.model.ExpenseClaimSnapshot;
 import jp.co.fullness.expense.domain.model.ExpenseType;
 import jp.co.fullness.expense.domain.model.Money;
 import jp.co.fullness.expense.infrastructure.adapter.ExpenseClaimEntityAdapter;
@@ -30,7 +32,7 @@ class JpaExpenseClaimRepositoryExceptionTest {
 
 	private final ExpenseClaimJpaRepository jpaRepository = mock(ExpenseClaimJpaRepository.class);
 	private final JpaExpenseClaimRepository repository = new JpaExpenseClaimRepository(jpaRepository,
-			new ExpenseClaimEntityAdapter());
+			new ExpenseClaimEntityAdapter(new ExpenseClaimFactoryImpl()));
 
 	@Test
 	void saveConvertsDataAccessExceptionToInternalException() {
@@ -53,8 +55,9 @@ class JpaExpenseClaimRepositoryExceptionTest {
 	}
 
 	private static ExpenseClaim claim() {
-		return ExpenseClaim.restore(ExpenseClaimId.generate(), new EmployeeId("E001"), ExpenseType.TRANSPORTATION,
+		return new ExpenseClaimFactoryImpl().create(new ExpenseClaimSnapshot(
+				ExpenseClaimId.generate(), new EmployeeId("E001"), ExpenseType.TRANSPORTATION,
 				new Money(1000), LocalDate.of(2027, 9, 15), "交通費", true, ClaimStatus.PENDING_APPROVAL,
-				new ApprovalRoute(List.of(ApproverRole.SUPERVISOR)), List.of());
+				new ApprovalRoute(List.of(ApproverRole.SUPERVISOR)), List.of()));
 	}
 }

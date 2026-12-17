@@ -38,7 +38,7 @@ import jp.co.fullness.expense.domain.model.Money;
 import jp.co.fullness.expense.domain.repository.EmployeeRepository;
 import jp.co.fullness.expense.infrastructure.repository.EmployeeJpaRepository;
 import jp.co.fullness.expense.infrastructure.repository.ExpenseClaimJpaRepository;
-import jp.co.fullness.expense.steps.api.TestClock;
+import jp.co.fullness.expense.steps.common.TestClock;
 import jp.co.fullness.expense.steps.common.ParameterTypes;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;

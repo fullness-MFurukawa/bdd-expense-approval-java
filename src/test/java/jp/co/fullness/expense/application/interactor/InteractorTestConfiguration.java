@@ -9,7 +9,7 @@ import io.cucumber.spring.CucumberContextConfiguration;
 import jp.co.fullness.expense.config.DomainServiceConfiguration;
 import jp.co.fullness.expense.infrastructure.repository.JpaEmployeeRepository;
 import jp.co.fullness.expense.infrastructure.repository.JpaExpenseClaimRepository;
-import jp.co.fullness.expense.steps.api.TestClock;
+import jp.co.fullness.expense.steps.common.TestClock;
 
 /**
  * インタラクターの結合テストで、JPA と H2、インタラクターの実行に必要な Bean を起動する設定。

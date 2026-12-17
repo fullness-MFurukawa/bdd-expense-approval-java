@@ -5,7 +5,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 
 import io.cucumber.spring.CucumberContextConfiguration;
-import jp.co.fullness.expense.steps.api.TestClock;
+import jp.co.fullness.expense.steps.common.TestClock;
 
 /**
  * コントローラの結合テストで、アプリケーションの全体を起動し、MockMvc を使用できるようにする設定。

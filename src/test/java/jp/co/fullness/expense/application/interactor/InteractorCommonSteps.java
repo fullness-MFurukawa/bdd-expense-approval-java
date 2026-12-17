@@ -29,7 +29,7 @@ import jp.co.fullness.expense.domain.repository.EmployeeRepository;
 import jp.co.fullness.expense.domain.repository.ExpenseClaimRepository;
 import jp.co.fullness.expense.infrastructure.repository.EmployeeJpaRepository;
 import jp.co.fullness.expense.infrastructure.repository.ExpenseClaimJpaRepository;
-import jp.co.fullness.expense.steps.api.TestClock;
+import jp.co.fullness.expense.steps.common.TestClock;
 import jp.co.fullness.expense.steps.common.ParameterTypes;
 
 /**

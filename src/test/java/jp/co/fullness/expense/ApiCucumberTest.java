@@ -10,7 +10,7 @@ import org.junit.platform.suite.api.SelectDirectories;
 import org.junit.platform.suite.api.Suite;
 
 /**
- * 申請 API に対して .feature を実行する（D-052）。単体テストのシナリオ（@unit）は、実行の対象から除外する。
+ * 申請 API に対して .feature を実行する（D-052）。単体テストのシナリオ（@unit）と、結合テストのシナリオ（@integration）は、実行の対象から除外する。
  *
  * <p>テストの依存に PicoContainer の ObjectFactory も含まれるため、Spring の ObjectFactory を明示する。
  */
@@ -18,7 +18,7 @@ import org.junit.platform.suite.api.Suite;
 @IncludeEngines("cucumber")
 @SelectDirectories("features")
 @ConfigurationParameter(key = GLUE_PROPERTY_NAME, value = "jp.co.fullness.expense.steps.api,jp.co.fullness.expense.steps.common")
-@ExcludeTags("unit")
+@ExcludeTags({"unit", "integration"})
 @ConfigurationParameter(key = OBJECT_FACTORY_PROPERTY_NAME, value = "io.cucumber.spring.SpringFactory")
 public class ApiCucumberTest {
 }

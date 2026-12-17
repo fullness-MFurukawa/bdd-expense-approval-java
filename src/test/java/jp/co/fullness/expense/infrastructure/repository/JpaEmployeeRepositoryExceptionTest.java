@@ -16,7 +16,7 @@ import jp.co.fullness.expense.shared.exception.InternalException;
 /**
  * 社員のリポジトリの実装が、データベースへのアクセスの例外を InternalException に変換することを検証する（D-072）。
  */
-class JpaEmployeeRepositoryTest {
+class JpaEmployeeRepositoryExceptionTest {
 
 	private final EmployeeJpaRepository jpaRepository = mock(EmployeeJpaRepository.class);
 	private final JpaEmployeeRepository repository = new JpaEmployeeRepository(jpaRepository);

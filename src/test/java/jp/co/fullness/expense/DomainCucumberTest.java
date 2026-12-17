@@ -10,7 +10,7 @@ import org.junit.platform.suite.api.SelectDirectories;
 import org.junit.platform.suite.api.Suite;
 
 /**
- * ドメイン層に対して .feature を実行する。社員の区別が必要なシナリオ（@api）と、単体テストのシナリオ（@unit）は、実行の対象から除外する。
+ * ドメイン層に対して .feature を実行する。社員の区別が必要なシナリオ（@api）、単体テストのシナリオ（@unit）、結合テストのシナリオ（@integration）は、実行の対象から除外する。
  *
  * <p>除外は JUnit Platform のタグの絞り込みで行う。Cucumber のタグの絞り込みでは、除外したシナリオがスキップとして報告されるためである。
  *
@@ -20,7 +20,7 @@ import org.junit.platform.suite.api.Suite;
 @IncludeEngines("cucumber")
 @SelectDirectories("features")
 @ConfigurationParameter(key = GLUE_PROPERTY_NAME, value = "jp.co.fullness.expense.steps.domain,jp.co.fullness.expense.steps.common")
-@ExcludeTags({"api", "unit"})
+@ExcludeTags({"api", "unit", "integration"})
 @ConfigurationParameter(key = OBJECT_FACTORY_PROPERTY_NAME, value = "io.cucumber.core.backend.DefaultObjectFactory")
 public class DomainCucumberTest {
 }

@@ -127,6 +127,23 @@ public class ExpenseClaimTestSteps {
 		rejectionReason = reason;
 	}
 
+	/**
+	 * 申請者として再申請する。前提の操作のため、受け付けられなかった場合はテストを失敗させる。
+	 */
+	@前提("申請者が {金額} の {種別} で再申請した")
+	public void applicantResubmitted(Money amount, ExpenseType type) {
+		claim.resubmit(APPLICANT_ID, type, amount, INCURRED_ON, DESCRIPTION, RECEIPT_ATTACHED, SUBMITTED_ON,
+				submissionPolicy, approvalRoutePolicy);
+	}
+
+	/**
+	 * 差し戻す。前提の操作のため、受け付けられなかった場合はテストを失敗させる。
+	 */
+	@前提("{役割}が経費申請を差し戻した")
+	public void approverSentBack(ApproverRole role) {
+		claim.sendBack(role);
+	}
+
 	// ── もし ──
 
 	@もし("申請者が {金額} の {種別} を申請する")

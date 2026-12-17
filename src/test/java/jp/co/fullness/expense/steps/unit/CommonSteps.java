@@ -19,6 +19,11 @@ public class CommonSteps {
 		this.context = context;
 	}
 
+	@ならば("申請は受け付けられる")
+	public void submissionIsAccepted() {
+		assertThat(context.claimRejected()).isNull();
+	}
+
 	@ならば("申請は{受け付けない理由}ため受け付けられない")
 	public void submissionIsRejectedBecause(RejectionReason reason) {
 		assertThat(context.claimRejected()).isNotNull();

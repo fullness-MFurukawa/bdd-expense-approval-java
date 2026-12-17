@@ -14,7 +14,7 @@ import jp.co.fullness.expense.steps.common.TestClock;
 /**
  * インタラクターの結合テストで、JPA と H2、インタラクターの実行に必要な Bean を起動する設定。
  *
- * <p>起動するのは、JPA 用のクラス、Spring Data JPA のインターフェース、リポジトリの実装、ドメインサービス、
+ * <p>起動するのは、JPA 用のクラス、Spring Data JPA のインターフェイス、リポジトリの実装、ドメインサービス、
  * インタラクターとその共通の部品、テスト用の時計（TestClock）だけとする。
  * プレゼンテーション層と、サンプルの社員の登録（SampleEmployeeLoader）は起動しない。
  * シナリオ全体のトランザクションは使用しない。インタラクターの @Transactional が、トランザクションの境界になる。

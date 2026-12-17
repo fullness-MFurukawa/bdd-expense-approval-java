@@ -8,7 +8,7 @@
 
 ## ドメインモデル
 
-ドメイン層（`jp.co.fullness.expense.domain`）のクラスは、エンティティと値オブジェクトを `model` に、ドメインサービスと `DomainService` を `service` に、リポジトリのインターフェースを `repository` に、例外を `exception` に配置します。
+ドメイン層（`jp.co.fullness.expense.domain`）のクラスは、エンティティと値オブジェクトを `model` に、ドメインサービスと `DomainService` を `service` に、リポジトリのインターフェイスを `repository` に、例外を `exception` に配置します。
 
 | ユビキタス言語 | 分類 | Java | 備考 |
 |---|---|---|---|
@@ -25,8 +25,8 @@
 | 経費申請の識別子 | 値オブジェクト | `ExpenseClaimId` | `UUID` を保持する。 |
 | 社員 | エンティティ | `Employee` | `record` とする。経費精算と同じ領域に置くのは、サンプルとしての簡略化である（D-043）。 |
 | 役割の判定 | ドメインサービス | `ApproverRoleResolver` | |
-| — | リポジトリ | `ExpenseClaimRepository` | インターフェース。実装はインフラストラクチャ層に置く。実装のために設けた。対応する用語はない。 |
-| — | リポジトリ | `EmployeeRepository` | インターフェース。実装はインフラストラクチャ層に置く。実装のために設けた。対応する用語はない。 |
+| — | リポジトリ | `ExpenseClaimRepository` | インターフェイス。実装はインフラストラクチャ層に置く。実装のために設けた。対応する用語はない。 |
+| — | リポジトリ | `EmployeeRepository` | インターフェイス。実装はインフラストラクチャ層に置く。実装のために設けた。対応する用語はない。 |
 | — | アノテーション | `DomainService` | ドメインサービスに付ける。Spring に依存しない。実装のために設けた。対応する用語はない。 |
 
 ## 列挙の値
@@ -109,18 +109,18 @@
 
 ## アプリケーション層
 
-アプリケーション層のクラスは、ユースケースのインターフェースと入力を `jp.co.fullness.expense.application.usecase` に、ユースケースの実装と、その共通の部品を `jp.co.fullness.expense.application.interactor` に、ユースケースの結果を表す例外を `jp.co.fullness.expense.application.exception` に配置します（D-069、D-071）。1つのユースケースに、1つのインターフェースと1つのインタラクターを対応させます（D-070）。
+アプリケーション層のクラスは、ユースケースのインターフェイスと入力を `jp.co.fullness.expense.application.usecase` に、ユースケースの実装と、その共通の部品を `jp.co.fullness.expense.application.interactor` に、ユースケースの結果を表す例外を `jp.co.fullness.expense.application.exception` に配置します（D-069、D-071）。1つのユースケースに、1つのインターフェイスと1つのインタラクターを対応させます（D-070）。
 
 | ユビキタス言語 | Java | 備考 |
 |---|---|---|
-| — | `SubmitExpenseClaimUseCase` | 申請するユースケースのインターフェース（`usecase`）。実装のために設けた。対応する用語はない。REQ-1 |
-| — | `ApproveExpenseClaimUseCase` | 承認するユースケースのインターフェース。REQ-2 |
-| — | `SendBackExpenseClaimUseCase` | 差し戻すユースケースのインターフェース。REQ-3 |
-| — | `ResubmitExpenseClaimUseCase` | 修正して再申請するユースケースのインターフェース。REQ-4 |
-| — | `FindExpenseClaimUseCase` | 参照するユースケースのインターフェース。REQ-5 |
-| — | `WithdrawExpenseClaimUseCase` | 取り下げるユースケースのインターフェース。REQ-6 |
-| — | `SettleExpenseClaimUseCase` | 精算するユースケースのインターフェース。REQ-7 |
-| — | `SubmitExpenseClaimInteractor` など | 各ユースケースの実装（`interactor`）。名前は、インターフェースの名前の `UseCase` を `Interactor` に替えたもの。`@Service`、`@Transactional` を付ける。実装のために設けた。対応する用語はない。 |
+| — | `SubmitExpenseClaimUseCase` | 申請するユースケースのインターフェイス（`usecase`）。実装のために設けた。対応する用語はない。REQ-1 |
+| — | `ApproveExpenseClaimUseCase` | 承認するユースケースのインターフェイス。REQ-2 |
+| — | `SendBackExpenseClaimUseCase` | 差し戻すユースケースのインターフェイス。REQ-3 |
+| — | `ResubmitExpenseClaimUseCase` | 修正して再申請するユースケースのインターフェイス。REQ-4 |
+| — | `FindExpenseClaimUseCase` | 参照するユースケースのインターフェイス。REQ-5 |
+| — | `WithdrawExpenseClaimUseCase` | 取り下げるユースケースのインターフェイス。REQ-6 |
+| — | `SettleExpenseClaimUseCase` | 精算するユースケースのインターフェイス。REQ-7 |
+| — | `SubmitExpenseClaimInteractor` など | 各ユースケースの実装（`interactor`）。名前は、インターフェイスの名前の `UseCase` を `Interactor` に替えたもの。`@Service`、`@Transactional` を付ける。実装のために設けた。対応する用語はない。 |
 | 申請する | `SubmitExpenseClaimUseCase.execute` | 引数は、操作する社員の識別子（`EmployeeId`）、経費申請の内容（`ClaimContent`）。戻り値は `ExpenseClaim`。 |
 | 承認する | `ApproveExpenseClaimUseCase.execute` | 引数は、経費申請の識別子（`ExpenseClaimId`）、操作する社員の識別子。戻り値は `ExpenseClaim`。 |
 | 差し戻す | `SendBackExpenseClaimUseCase.execute` | 引数と戻り値は、承認すると同じ。 |
@@ -135,14 +135,14 @@
 
 ## インフラストラクチャ層
 
-インフラストラクチャ層のクラスは、`jp.co.fullness.expense.infrastructure` の配下に、JPA 用のクラスを `entity` に、Spring Data JPA のインターフェースとリポジトリの実装を `repository` に、`SampleEmployeeLoader` を `initializer` に配置します（D-071）。
+インフラストラクチャ層のクラスは、`jp.co.fullness.expense.infrastructure` の配下に、JPA 用のクラスを `entity` に、Spring Data JPA のインターフェイスとリポジトリの実装を `repository` に、`SampleEmployeeLoader` を `initializer` に配置します（D-071）。
 
 | ユビキタス言語 | Java | 備考 |
 |---|---|---|
 | — | `ExpenseClaimEntity` | 経費申請を保存する JPA 用のクラス。実装のために設けた。対応する用語はない。 |
 | — | `EmployeeEntity` | 社員を保存する JPA 用のクラス。実装のために設けた。対応する用語はない。 |
-| — | `ExpenseClaimJpaRepository` | Spring Data JPA のインターフェース。実装のために設けた。対応する用語はない。 |
-| — | `EmployeeJpaRepository` | Spring Data JPA のインターフェース。実装のために設けた。対応する用語はない。 |
+| — | `ExpenseClaimJpaRepository` | Spring Data JPA のインターフェイス。実装のために設けた。対応する用語はない。 |
+| — | `EmployeeJpaRepository` | Spring Data JPA のインターフェイス。実装のために設けた。対応する用語はない。 |
 | — | `JpaExpenseClaimRepository` | `ExpenseClaimRepository` の実装。実装のために設けた。対応する用語はない。 |
 | — | `JpaEmployeeRepository` | `EmployeeRepository` の実装。実装のために設けた。対応する用語はない。 |
 | — | `SampleEmployeeLoader` | 起動の際に、サンプルの社員を登録する。実装のために設けた。対応する用語はない。 |
@@ -154,7 +154,7 @@
 | ユビキタス言語 | Java | 備考 |
 |---|---|---|
 | — | `ExpenseClaimController` | 申請 API。`ExpenseClaimApi` を実装する。実装のために設けた。対応する用語はない。 |
-| — | `ExpenseClaimApi` | 申請 API の説明（OpenAPI）を記述するインターフェース（`controller`）。実装のために設けた。対応する用語はない。D-074 |
+| — | `ExpenseClaimApi` | 申請 API の説明（OpenAPI）を記述するインターフェイス（`controller`）。実装のために設けた。対応する用語はない。D-074 |
 | 経費申請の内容 | `ClaimContentRequest` | `record`。申請と再申請の要求の本文。 |
 | — | `ExpenseClaimResponse` | `record`。応答の本文。実装のために設けた。対応する用語はない。 |
 | — | `ApiExceptionHandler` | 例外を Problem Details に変換する。実装のために設けた。対応する用語はない。 |

@@ -10,7 +10,7 @@
 |---|---|---|
 | `infrastructure.entity` | `ExpenseClaimEntity` | 経費申請を保存する JPA 用のクラス |
 | | `EmployeeEntity` | 社員を保存する JPA 用のクラス |
-| `infrastructure.repository` | `ExpenseClaimJpaRepository`、`EmployeeJpaRepository` | Spring Data JPA のインターフェース |
+| `infrastructure.repository` | `ExpenseClaimJpaRepository`、`EmployeeJpaRepository` | Spring Data JPA のインターフェイス |
 | | `JpaExpenseClaimRepository` | ドメイン層の `ExpenseClaimRepository` の実装 |
 | | `JpaEmployeeRepository` | ドメイン層の `EmployeeRepository` の実装 |
 | `infrastructure.initializer` | `SampleEmployeeLoader` | 起動の際に、サンプルの社員を登録する |
@@ -64,4 +64,4 @@ H2 をメモリ上で使用します。表は、起動の際に JPA 用のクラ
 | `E003`（部門長） | なし | なし | いいえ |
 | `E004`（経理） | なし | なし | はい |
 
-インタラクターとコントローラの結合テストでは、ステップ定義が、これとは別の識別子で社員を登録します。シナリオの開始の前に、経費申請と社員の表を、Spring Data JPA のインターフェースの `deleteAll()` で空にします。ドメイン層のリポジトリには、削除の処理を加えません。
+インタラクターとコントローラの結合テストでは、ステップ定義が、これとは別の識別子で社員を登録します。シナリオの開始の前に、経費申請と社員の表を、Spring Data JPA のインターフェイスの `deleteAll()` で空にします。ドメイン層のリポジトリには、削除の処理を加えません。

@@ -10,6 +10,10 @@
 
 質問、報告、文書は、すべて日本語で記述してください。
 
+### 表記を統一する
+
+interface の日本語の表記は「インターフェイス」とします。文書、Javadoc、コメントに適用します。
+
 ### 推測で補わない
 
 `docs/requirements/regulation.md` と `docs/requirements/requirements.md` に記述されていない値や文言を、推測で補わないでください。判断が必要な箇所に達した場合は、作業を進める前に質問してください。
@@ -59,8 +63,8 @@
 - ドメインモデルは、`docs/design/domain.md` に従う。アプリケーション層、インフラストラクチャ層、プレゼンテーション層は、それぞれ `application.md`、`infrastructure.md`、`presentation.md` に従う。
 - アプリケーション層、インフラストラクチャ層、プレゼンテーション層、設定（`jp.co.fullness.expense.config`）では、Spring のアノテーションを使用する。
 - ドメインサービスには、ドメイン層の `@DomainService` を付ける。Spring への登録は、設定の `DomainServiceConfiguration` が行う。
-- アプリケーション層は、ユースケースのインターフェース（`application.usecase`）と、その実装であるインタラクター（`application.interactor`）に分ける。プレゼンテーション層は、アプリケーション層のうち `application.usecase` と `application.exception` を参照し、`application.interactor` を参照しない。
-- 1つのユースケースに、1つのインターフェースと1つのインタラクターを対応させる。インターフェースの処理は `execute` の1つだけとする。複数のインタラクターで共通の処理は、`application.interactor` の中の共通の部品とする。
+- アプリケーション層は、ユースケースのインターフェイス（`application.usecase`）と、その実装であるインタラクター（`application.interactor`）に分ける。プレゼンテーション層は、アプリケーション層のうち `application.usecase` と `application.exception` を参照し、`application.interactor` を参照しない。
+- 1つのユースケースに、1つのインターフェイスと1つのインタラクターを対応させる。インターフェイスの処理は `execute` の1つだけとする。複数のインタラクターで共通の処理は、`application.interactor` の中の共通の部品とする。
 - 各層のパッケージは、クラスの種類ごとに分ける（`docs/design/architecture.md`「2. パッケージ構成」）。
 - Lombok は使用しない。
 - OpenAPI のアノテーション（springdoc-openapi）は、プレゼンテーション層だけで使用する。申請 API の説明は、`presentation.controller` の `ExpenseClaimApi` に記述する。

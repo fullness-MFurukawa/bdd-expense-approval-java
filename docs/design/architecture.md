@@ -17,7 +17,7 @@
 
 プレゼンテーション層は、応答の本文を作るために、ドメイン層の経費申請と値オブジェクトを参照します。経費申請の処理を直接呼び出すことはせず、処理はアプリケーション層を通して呼び出します。
 
-アプリケーション層は、ユースケースのインターフェース（`application.usecase`）と、その実装であるインタラクター（`application.interactor`）に分けます。プレゼンテーション層は、アプリケーション層のうち `application.usecase` と `application.exception` を参照し、`application.interactor` を参照しません（D-069、D-071）。1つのユースケースに、1つのインターフェースと1つのインタラクターを対応させます（D-070）。
+アプリケーション層は、ユースケースのインターフェイス（`application.usecase`）と、その実装であるインタラクター（`application.interactor`）に分けます。プレゼンテーション層は、アプリケーション層のうち `application.usecase` と `application.exception` を参照し、`application.interactor` を参照しません（D-069、D-071）。1つのユースケースに、1つのインターフェイスと1つのインタラクターを対応させます（D-070）。
 
 アプリケーション層、インフラストラクチャ層、プレゼンテーション層、設定では、Spring のアノテーションを使用します。Lombok は使用しません。
 
@@ -61,15 +61,15 @@ jp.co.fullness.expense
 ├── domain                    ドメイン層（段階3から）
 │   ├── model                 エンティティ、値オブジェクト
 │   ├── service               ドメインサービスと、@DomainService
-│   ├── repository            リポジトリのインターフェース（段階6）
+│   ├── repository            リポジトリのインターフェイス（段階6）
 │   └── exception             業務上の失敗を表す例外
 ├── application               アプリケーション層（段階6）
-│   ├── usecase               ユースケースのインターフェースと、その入力
+│   ├── usecase               ユースケースのインターフェイスと、その入力
 │   ├── interactor            ユースケースの実装と、インタラクターの共通の部品
 │   └── exception             ユースケースの結果を表す例外
 ├── infrastructure            インフラストラクチャ層（段階6）
 │   ├── entity                JPA 用のクラス
-│   ├── repository            Spring Data JPA のインターフェースと、リポジトリの実装
+│   ├── repository            Spring Data JPA のインターフェイスと、リポジトリの実装
 │   └── initializer           起動の際の初期化（サンプルの社員の登録）
 ├── presentation              プレゼンテーション層（段階6）
 │   ├── controller            申請 API の要求を受け取るクラス

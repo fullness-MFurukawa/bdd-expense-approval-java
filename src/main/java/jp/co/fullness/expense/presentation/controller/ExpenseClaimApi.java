@@ -20,7 +20,7 @@ import jp.co.fullness.expense.presentation.request.ClaimContentRequest;
 import jp.co.fullness.expense.presentation.response.ExpenseClaimResponse;
 
 /**
- * 申請 API の説明（OpenAPI）。生成される仕様の説明と応答を、このインターフェースにまとめる（presentation.md「5. OpenAPI」、D-074）。
+ * 申請 API の説明（OpenAPI）。生成される仕様の説明と応答を、このインターフェイスにまとめる（presentation.md「5. OpenAPI」、D-074）。
  *
  * <p>要求の対応づけ（パス、ヘッダー、本文）と処理は、実装の {@link ExpenseClaimController} が行う。
  * 文面の用語は、要件定義とユビキタス言語に従う。業務の規則は記述せず、要件定義の番号を示す。

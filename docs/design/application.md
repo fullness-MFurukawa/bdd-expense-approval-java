@@ -6,11 +6,11 @@
 
 アプリケーション層は、ユースケース（`application.usecase`）と、その実装であるインタラクター（`application.interactor`）に分けます（D-069）。ユースケースの結果を表す例外は、`application.exception` に置きます（D-071）。用語は、参考文献とする『Clean Architecture』に揃えます。
 
-1つのユースケースに、1つのインターフェースと1つのインタラクターを対応させます（D-070）。要件定義のユースケース（REQ-1 から REQ-7）と、インターフェースとインタラクターは1対1で対応します。インターフェースの処理は1つだけとし、名前は `execute` とします。
+1つのユースケースに、1つのインターフェイスと1つのインタラクターを対応させます（D-070）。要件定義のユースケース（REQ-1 から REQ-7）と、インターフェイスとインタラクターは1対1で対応します。インターフェイスの処理は1つだけとし、名前は `execute` とします。
 
 ### ユースケース（`application.usecase`）
 
-| ユースケース | インターフェース | インタラクター |
+| ユースケース | インターフェイス | インタラクター |
 |---|---|---|
 | REQ-1 経費を申請する | `SubmitExpenseClaimUseCase` | `SubmitExpenseClaimInteractor` |
 | REQ-2 経費申請を承認する | `ApproveExpenseClaimUseCase` | `ApproveExpenseClaimInteractor` |
@@ -20,7 +20,7 @@
 | REQ-6 経費申請を取り下げる | `WithdrawExpenseClaimUseCase` | `WithdrawExpenseClaimInteractor` |
 | REQ-7 経費申請を精算する | `SettleExpenseClaimUseCase` | `SettleExpenseClaimInteractor` |
 
-`application.usecase` には、インターフェースのほかに、次のクラスを置きます。
+`application.usecase` には、インターフェイスのほかに、次のクラスを置きます。
 
 | クラス | 責務 |
 |---|---|

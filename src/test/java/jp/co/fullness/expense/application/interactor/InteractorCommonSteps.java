@@ -12,6 +12,7 @@ import io.cucumber.java.ja.ならば;
 import io.cucumber.java.ja.前提;
 import jp.co.fullness.expense.application.usecase.ApproveExpenseClaimUseCase;
 import jp.co.fullness.expense.application.usecase.ClaimContent;
+import jp.co.fullness.expense.application.usecase.SendBackExpenseClaimUseCase;
 import jp.co.fullness.expense.application.usecase.SubmitExpenseClaimUseCase;
 import jp.co.fullness.expense.domain.model.ApprovalRoute;
 import jp.co.fullness.expense.domain.model.ApproverRole;
@@ -61,11 +62,13 @@ public class InteractorCommonSteps {
 	private final ExpenseClaimJpaRepository expenseClaimJpaRepository;
 	private final SubmitExpenseClaimUseCase submitUseCase;
 	private final ApproveExpenseClaimUseCase approveUseCase;
+	private final SendBackExpenseClaimUseCase sendBackUseCase;
 
 	public InteractorCommonSteps(InteractorScenarioContext context, TestClock clock,
 			EmployeeRepository employeeRepository, ExpenseClaimRepository expenseClaimRepository,
 			EmployeeJpaRepository employeeJpaRepository, ExpenseClaimJpaRepository expenseClaimJpaRepository,
-			SubmitExpenseClaimUseCase submitUseCase, ApproveExpenseClaimUseCase approveUseCase) {
+			SubmitExpenseClaimUseCase submitUseCase, ApproveExpenseClaimUseCase approveUseCase,
+			SendBackExpenseClaimUseCase sendBackUseCase) {
 		this.context = context;
 		this.clock = clock;
 		this.employeeRepository = employeeRepository;
@@ -74,6 +77,7 @@ public class InteractorCommonSteps {
 		this.expenseClaimJpaRepository = expenseClaimJpaRepository;
 		this.submitUseCase = submitUseCase;
 		this.approveUseCase = approveUseCase;
+		this.sendBackUseCase = sendBackUseCase;
 	}
 
 	/**
@@ -110,6 +114,11 @@ public class InteractorCommonSteps {
 		approveUseCase.execute(context.claimId(), OPERATORS.get(role));
 	}
 
+	@前提("{役割}が経費申請を差し戻した")
+	public void approverSentBack(ApproverRole role) {
+		sendBackUseCase.execute(context.claimId(), OPERATORS.get(role));
+	}
+
 	@ならば("その操作は受け付けられない")
 	public void operationIsNotAllowed() {
 		assertThat(context.operationNotAllowed()).isNotNull();
@@ -125,6 +134,11 @@ public class InteractorCommonSteps {
 	@ならば("登録されている経費申請は承認済みである")
 	public void registeredClaimIsApproved() {
 		assertThat(registeredClaim().status()).isEqualTo(ClaimStatus.APPROVED);
+	}
+
+	@ならば("登録されている経費申請は差戻しである")
+	public void registeredClaimIsReturned() {
+		assertThat(registeredClaim().status()).isEqualTo(ClaimStatus.RETURNED);
 	}
 
 	/**

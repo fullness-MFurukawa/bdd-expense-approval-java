@@ -25,6 +25,7 @@ import jp.co.fullness.expense.steps.api.TestClock;
 @Import({ JpaExpenseClaimRepository.class, JpaEmployeeRepository.class, DomainServiceConfiguration.class,
 		TestClock.class, InteractorScenarioContext.class,
 		OperatorFinder.class, ExpenseClaimFinder.class, OperatorRoleFinder.class,
-		SubmitExpenseClaimInteractor.class, ApproveExpenseClaimInteractor.class })
+		SubmitExpenseClaimInteractor.class, ApproveExpenseClaimInteractor.class,
+		SendBackExpenseClaimInteractor.class })
 public class InteractorTestConfiguration {
 }

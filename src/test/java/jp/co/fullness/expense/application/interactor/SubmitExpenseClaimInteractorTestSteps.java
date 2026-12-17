@@ -29,7 +29,7 @@ import jp.co.fullness.expense.infrastructure.repository.ExpenseClaimJpaRepositor
 public class SubmitExpenseClaimInteractorTestSteps {
 
 	private static final ExpenseType DEFAULT_TYPE = ExpenseType.TRANSPORTATION;
-	private static final String DEFAULT_DESCRIPTION = "業務のための経費";
+	private static final String DEFAULT_DESCRIPTION = InteractorCommonSteps.DEFAULT_DESCRIPTION;
 	private static final boolean DEFAULT_RECEIPT_ATTACHED = true;
 
 	/** テストの対象 */

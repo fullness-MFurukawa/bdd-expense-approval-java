@@ -3,7 +3,9 @@ package jp.co.fullness.expense.application.interactor;
 import org.springframework.stereotype.Component;
 
 import io.cucumber.spring.ScenarioScope;
+import jp.co.fullness.expense.application.exception.ExpenseClaimNotFoundException;
 import jp.co.fullness.expense.domain.exception.OperationNotAllowedException;
+import jp.co.fullness.expense.domain.model.ExpenseClaim;
 import jp.co.fullness.expense.domain.model.ExpenseClaimId;
 
 /**
@@ -17,6 +19,10 @@ public class InteractorScenarioContext {
 	private ExpenseClaimId claimId;
 	/** 操作を受け付けなかった例外 */
 	private OperationNotAllowedException operationNotAllowed;
+	/** 操作の前に、リポジトリから読み直した経費申請 */
+	private ExpenseClaim claimBefore;
+	/** 経費申請が存在しないことを表す例外 */
+	private ExpenseClaimNotFoundException claimNotFound;
 
 	public ExpenseClaimId claimId() {
 		return claimId;
@@ -32,5 +38,21 @@ public class InteractorScenarioContext {
 
 	public void setOperationNotAllowed(OperationNotAllowedException operationNotAllowed) {
 		this.operationNotAllowed = operationNotAllowed;
+	}
+
+	public ExpenseClaim claimBefore() {
+		return claimBefore;
+	}
+
+	public void setClaimBefore(ExpenseClaim claimBefore) {
+		this.claimBefore = claimBefore;
+	}
+
+	public ExpenseClaimNotFoundException claimNotFound() {
+		return claimNotFound;
+	}
+
+	public void setClaimNotFound(ExpenseClaimNotFoundException claimNotFound) {
+		this.claimNotFound = claimNotFound;
 	}
 }

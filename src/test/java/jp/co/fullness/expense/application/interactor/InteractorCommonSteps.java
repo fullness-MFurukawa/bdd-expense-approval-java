@@ -3,16 +3,24 @@ package jp.co.fullness.expense.application.interactor;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 import io.cucumber.java.Before;
 import io.cucumber.java.ja.ならば;
 import io.cucumber.java.ja.前提;
+import jp.co.fullness.expense.application.usecase.ApproveExpenseClaimUseCase;
+import jp.co.fullness.expense.application.usecase.ClaimContent;
+import jp.co.fullness.expense.application.usecase.SubmitExpenseClaimUseCase;
 import jp.co.fullness.expense.domain.model.ApprovalRoute;
 import jp.co.fullness.expense.domain.model.ApproverRole;
 import jp.co.fullness.expense.domain.model.ClaimStatus;
 import jp.co.fullness.expense.domain.model.Employee;
 import jp.co.fullness.expense.domain.model.EmployeeId;
 import jp.co.fullness.expense.domain.model.ExpenseClaim;
+import jp.co.fullness.expense.domain.model.ExpenseType;
+import jp.co.fullness.expense.domain.model.Money;
 import jp.co.fullness.expense.domain.repository.EmployeeRepository;
 import jp.co.fullness.expense.domain.repository.ExpenseClaimRepository;
 import jp.co.fullness.expense.infrastructure.repository.EmployeeJpaRepository;
@@ -22,7 +30,8 @@ import jp.co.fullness.expense.steps.api.TestClock;
 /**
  * インタラクターの結合テストで、複数のインタラクターの .feature が使用する共通のステップ定義。
  *
- * <p>業務の規則は記述しない。前提の準備（今日の日付、社員の登録）と、登録されている経費申請の検証だけを行う。
+ * <p>業務の規則は記述しない。前提の準備（今日の日付、社員の登録、ユースケースの実行による経費申請の作成）と、
+ * 登録されている経費申請の検証だけを行う。前提のユースケースの実行では例外を捕まえず、前提の失敗としてシナリオを止める。
  */
 public class InteractorCommonSteps {
 
@@ -36,6 +45,13 @@ public class InteractorCommonSteps {
 	static final EmployeeId ACCOUNTING_STAFF_ID = new EmployeeId("E004");
 	/** 登録されていない社員 */
 	static final EmployeeId UNREGISTERED_EMPLOYEE_ID = new EmployeeId("E999");
+	/** 役割ごとの、その役割で操作する社員 */
+	static final Map<ApproverRole, EmployeeId> OPERATORS = Map.of(
+			ApproverRole.SUPERVISOR, SUPERVISOR_ID,
+			ApproverRole.DEPARTMENT_HEAD, DEPARTMENT_HEAD_ID,
+			ApproverRole.ACCOUNTING, ACCOUNTING_STAFF_ID);
+	/** シナリオに記述しない摘要 */
+	static final String DEFAULT_DESCRIPTION = "業務のための経費";
 
 	private final InteractorScenarioContext context;
 	private final TestClock clock;
@@ -43,16 +59,21 @@ public class InteractorCommonSteps {
 	private final ExpenseClaimRepository expenseClaimRepository;
 	private final EmployeeJpaRepository employeeJpaRepository;
 	private final ExpenseClaimJpaRepository expenseClaimJpaRepository;
+	private final SubmitExpenseClaimUseCase submitUseCase;
+	private final ApproveExpenseClaimUseCase approveUseCase;
 
 	public InteractorCommonSteps(InteractorScenarioContext context, TestClock clock,
 			EmployeeRepository employeeRepository, ExpenseClaimRepository expenseClaimRepository,
-			EmployeeJpaRepository employeeJpaRepository, ExpenseClaimJpaRepository expenseClaimJpaRepository) {
+			EmployeeJpaRepository employeeJpaRepository, ExpenseClaimJpaRepository expenseClaimJpaRepository,
+			SubmitExpenseClaimUseCase submitUseCase, ApproveExpenseClaimUseCase approveUseCase) {
 		this.context = context;
 		this.clock = clock;
 		this.employeeRepository = employeeRepository;
 		this.expenseClaimRepository = expenseClaimRepository;
 		this.employeeJpaRepository = employeeJpaRepository;
 		this.expenseClaimJpaRepository = expenseClaimJpaRepository;
+		this.submitUseCase = submitUseCase;
+		this.approveUseCase = approveUseCase;
 	}
 
 	/**
@@ -77,6 +98,18 @@ public class InteractorCommonSteps {
 		employeeRepository.save(new Employee(ACCOUNTING_STAFF_ID, null, null, true));
 	}
 
+	@前提("申請者が {金額} の {種別} を申請した")
+	public void applicantSubmitted(Money amount, ExpenseType type) {
+		ExpenseClaim claim = submitUseCase.execute(APPLICANT_ID,
+				new ClaimContent(type, amount, LocalDate.now(clock), DEFAULT_DESCRIPTION, true));
+		context.setClaimId(claim.id());
+	}
+
+	@前提("{役割}が経費申請を承認した")
+	public void approverApproved(ApproverRole role) {
+		approveUseCase.execute(context.claimId(), OPERATORS.get(role));
+	}
+
 	@ならば("その操作は受け付けられない")
 	public void operationIsNotAllowed() {
 		assertThat(context.operationNotAllowed()).isNotNull();
@@ -87,6 +120,45 @@ public class InteractorCommonSteps {
 		ExpenseClaim claim = registeredClaim();
 		assertThat(claim.status()).isEqualTo(ClaimStatus.PENDING_APPROVAL);
 		assertThat(claim.nextApprover()).contains(role);
+	}
+
+	@ならば("登録されている経費申請は承認済みである")
+	public void registeredClaimIsApproved() {
+		assertThat(registeredClaim().status()).isEqualTo(ClaimStatus.APPROVED);
+	}
+
+	/**
+	 * 操作の前の承認の記録に、その役割を加えたものと一致することを確かめる。
+	 */
+	@ならば("登録されている経費申請の承認の記録に、{役割}の承認が加わる")
+	public void approvalIsRecordedFor(ApproverRole role) {
+		List<ApproverRole> expected = new ArrayList<>(context.claimBefore().approvedRoles());
+		expected.add(role);
+		assertThat(registeredClaim().approvedRoles()).containsExactlyElementsOf(expected);
+	}
+
+	/**
+	 * 操作の前に読み直した経費申請と、すべての項目が同じであることを確かめる。
+	 */
+	@ならば("登録されている経費申請は変わらない")
+	public void registeredClaimIsUnchanged() {
+		ExpenseClaim before = context.claimBefore();
+		ExpenseClaim after = registeredClaim();
+		assertThat(after.id()).isEqualTo(before.id());
+		assertThat(after.applicantId()).isEqualTo(before.applicantId());
+		assertThat(after.type()).isEqualTo(before.type());
+		assertThat(after.amount()).isEqualTo(before.amount());
+		assertThat(after.incurredOn()).isEqualTo(before.incurredOn());
+		assertThat(after.description()).isEqualTo(before.description());
+		assertThat(after.receiptAttached()).isEqualTo(before.receiptAttached());
+		assertThat(after.status()).isEqualTo(before.status());
+		assertThat(after.approvalRoute()).isEqualTo(before.approvalRoute());
+		assertThat(after.approvedRoles()).containsExactlyElementsOf(before.approvedRoles());
+	}
+
+	@ならば("経費申請が存在しないことが通知される")
+	public void claimNotFoundIsNotified() {
+		assertThat(context.claimNotFound()).isNotNull();
 	}
 
 	@ならば("登録されている経費申請の承認ルートは {承認ルート} である")

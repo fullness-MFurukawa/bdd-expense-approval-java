@@ -11,12 +11,14 @@ import java.util.Optional;
 import io.cucumber.java.ja.ならば;
 import io.cucumber.java.ja.もし;
 import io.cucumber.java.ja.前提;
+import jp.co.fullness.expense.domain.factory.Factory;
 import jp.co.fullness.expense.domain.model.ApprovalRoute;
 import jp.co.fullness.expense.domain.model.ApproverRole;
 import jp.co.fullness.expense.domain.model.ClaimStatus;
 import jp.co.fullness.expense.domain.model.EmployeeId;
 import jp.co.fullness.expense.domain.model.ExpenseClaim;
 import jp.co.fullness.expense.domain.model.ExpenseClaimId;
+import jp.co.fullness.expense.domain.model.ExpenseClaimSnapshot;
 import jp.co.fullness.expense.domain.model.ExpenseType;
 import jp.co.fullness.expense.domain.model.Money;
 import jp.co.fullness.expense.steps.common.StepValueConverter;
@@ -27,11 +29,14 @@ import jp.co.fullness.expense.steps.common.StepValueConverter;
  *
  * <p>業務の規則は記述しない。リポジトリの実装の呼び出しと、結果の照合だけを行う。
  * 表の値の変換は、StepValueConverter を呼び出して行う。
+ * 保存する経費申請と、照合に使用する経費申請は、どちらも Factory で作成する（D-094）。
  */
 public class JpaExpenseClaimRepositoryTestSteps {
 
 	/** テストの対象 */
 	private final JpaExpenseClaimRepository repository;
+	/** 保存する経費申請と、照合に使用する経費申請を組み立てる Factory */
+	private final Factory<ExpenseClaimSnapshot, ExpenseClaim> factory;
 
 	/** 最初に保存した経費申請 */
 	private ExpenseClaim firstSaved;
@@ -40,8 +45,10 @@ public class JpaExpenseClaimRepositoryTestSteps {
 	/** 取得した経費申請 */
 	private Optional<ExpenseClaim> retrieved;
 
-	public JpaExpenseClaimRepositoryTestSteps(JpaExpenseClaimRepository repository) {
+	public JpaExpenseClaimRepositoryTestSteps(JpaExpenseClaimRepository repository,
+			Factory<ExpenseClaimSnapshot, ExpenseClaim> factory) {
 		this.repository = repository;
+		this.factory = factory;
 	}
 
 	@前提("次の経費申請を保存した")
@@ -124,7 +131,7 @@ public class JpaExpenseClaimRepositoryTestSteps {
 	 * 表のすべての項目から、新しい識別子の経費申請を作る。
 	 */
 	private ExpenseClaim newClaim(Map<String, String> items) {
-		return ExpenseClaim.restore(ExpenseClaimId.generate(),
+		return factory.create(new ExpenseClaimSnapshot(ExpenseClaimId.generate(),
 				new EmployeeId(items.get("申請者")),
 				StepValueConverter.expenseType(items.get("種別")),
 				StepValueConverter.money(items.get("金額")),
@@ -133,7 +140,7 @@ public class JpaExpenseClaimRepositoryTestSteps {
 				StepValueConverter.receiptAttached(items.get("領収書の有無")),
 				StepValueConverter.claimStatus(items.get("状態")),
 				StepValueConverter.approvalRoute(items.get("承認ルート")),
-				StepValueConverter.approvedRoles(items.get("承認の記録")));
+				StepValueConverter.approvedRoles(items.get("承認の記録"))));
 	}
 
 	/**
@@ -163,7 +170,7 @@ public class JpaExpenseClaimRepositoryTestSteps {
 		List<ApproverRole> approvedRoles = items.containsKey("承認の記録")
 				? StepValueConverter.approvedRoles(items.get("承認の記録"))
 				: before.approvedRoles();
-		return ExpenseClaim.restore(before.id(), before.applicantId(), type, amount, incurredOn, description,
-				receiptAttached, status, approvalRoute, approvedRoles);
+		return factory.create(new ExpenseClaimSnapshot(before.id(), before.applicantId(), type, amount, incurredOn,
+				description, receiptAttached, status, approvalRoute, approvedRoles));
 	}
 }

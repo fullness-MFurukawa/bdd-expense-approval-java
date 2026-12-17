@@ -16,17 +16,14 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
-import jp.co.fullness.expense.domain.model.ApprovalRoute;
 import jp.co.fullness.expense.domain.model.ApproverRole;
 import jp.co.fullness.expense.domain.model.ClaimStatus;
-import jp.co.fullness.expense.domain.model.EmployeeId;
-import jp.co.fullness.expense.domain.model.ExpenseClaim;
-import jp.co.fullness.expense.domain.model.ExpenseClaimId;
 import jp.co.fullness.expense.domain.model.ExpenseType;
-import jp.co.fullness.expense.domain.model.Money;
 
 /**
  * 経費申請を保存する JPA 用のクラス。
+ *
+ * <p>値の保持だけを担当する。経費申請との変換は、infrastructure.adapter の ExpenseClaimEntityAdapter が行う（D-093）。
  */
 @Entity
 @Table(name = "expense_claim")
@@ -63,27 +60,58 @@ public class ExpenseClaimEntity {
 	protected ExpenseClaimEntity() {
 	}
 
-	public static ExpenseClaimEntity from(ExpenseClaim claim) {
-		ExpenseClaimEntity entity = new ExpenseClaimEntity();
-		entity.id = claim.id().value();
-		entity.applicantId = claim.applicantId().value();
-		entity.type = claim.type();
-		entity.amount = claim.amount().value();
-		entity.incurredOn = claim.incurredOn();
-		entity.description = claim.description();
-		entity.receiptAttached = claim.receiptAttached();
-		entity.status = claim.status();
-		entity.approvalRoute = new ArrayList<>(claim.approvalRoute().roles());
-		entity.approvedRoles = new ArrayList<>(claim.approvedRoles());
-		return entity;
+	public ExpenseClaimEntity(UUID id, String applicantId, ExpenseType type, long amount, LocalDate incurredOn,
+			String description, boolean receiptAttached, ClaimStatus status, List<ApproverRole> approvalRoute,
+			List<ApproverRole> approvedRoles) {
+		this.id = id;
+		this.applicantId = applicantId;
+		this.type = type;
+		this.amount = amount;
+		this.incurredOn = incurredOn;
+		this.description = description;
+		this.receiptAttached = receiptAttached;
+		this.status = status;
+		this.approvalRoute = new ArrayList<>(approvalRoute);
+		this.approvedRoles = new ArrayList<>(approvedRoles);
 	}
 
-	/**
-	 * 保存された内容から経費申請を復元する。検証と承認ルートの決定は行わない。
-	 */
-	public ExpenseClaim toDomain() {
-		return ExpenseClaim.restore(new ExpenseClaimId(id), new EmployeeId(applicantId), type, new Money(amount),
-				incurredOn, description, receiptAttached, status, new ApprovalRoute(List.copyOf(approvalRoute)),
-				approvedRoles);
+	public UUID getId() {
+		return id;
+	}
+
+	public String getApplicantId() {
+		return applicantId;
+	}
+
+	public ExpenseType getType() {
+		return type;
+	}
+
+	public long getAmount() {
+		return amount;
+	}
+
+	public LocalDate getIncurredOn() {
+		return incurredOn;
+	}
+
+	public String getDescription() {
+		return description;
+	}
+
+	public boolean isReceiptAttached() {
+		return receiptAttached;
+	}
+
+	public ClaimStatus getStatus() {
+		return status;
+	}
+
+	public List<ApproverRole> getApprovalRoute() {
+		return List.copyOf(approvalRoute);
+	}
+
+	public List<ApproverRole> getApprovedRoles() {
+		return List.copyOf(approvedRoles);
 	}
 }

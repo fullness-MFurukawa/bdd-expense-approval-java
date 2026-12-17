@@ -4,7 +4,7 @@
 
 ## 1. 構成
 
-アプリケーション層は、ユースケース（`application.usecase`）と、その実装であるインタラクター（`application.interactor`）に分けます（D-069）。ユースケースの結果を表す例外は、`application.exception` に置きます（D-071）。用語は、参考文献とする『Clean Architecture』に揃えます。
+アプリケーション層は、ユースケース（`application.usecase`）と、その実装であるインタラクター（`application.interactor`）に分けます（D-069）。ユースケースの結果を表す例外は、`application.exception` に置きます（D-071）。ユースケースの入力（Command）は `application.command` に、出力（Result）は `application.result` に、モデルの変換を担当する Adapter は `application.adapter` に置きます（D-095）。用語は、参考文献とする『Clean Architecture』に揃えます。
 
 1つのユースケースに、1つのインターフェイスと1つのインタラクターを対応させます（D-070）。要件定義のユースケース（REQ-1 から REQ-7）と、インターフェイスとインタラクターは1対1で対応します。インターフェイスの処理は1つだけとし、名前は `execute` とします。
 
@@ -20,11 +20,31 @@
 | REQ-6 経費申請を取り下げる | `WithdrawExpenseClaimUseCase` | `WithdrawExpenseClaimInteractor` |
 | REQ-7 経費申請を精算する | `SettleExpenseClaimUseCase` | `SettleExpenseClaimInteractor` |
 
-`application.usecase` には、インターフェイスのほかに、次のクラスを置きます。
+ユースケースのインターフェイスは、Command を受け取り、Result を返します（`ExpenseClaimResult execute(XxxExpenseClaimCommand command)`）。
 
-| クラス | 責務 |
+### Command と Result（`application.command`、`application.result`）
+
+Command と Result は `record` とし、項目は標準の型（文字列、数値、日付、真偽値、`UUID`、`List`）とします。ドメイン層の型は使用しません。種別、状態、役割は、列挙の値の名前（文字列）で表します。プレゼンテーション層とアプリケーション層は、Command と Result でやり取りします（D-095）。
+
+| パッケージ | クラス | 項目 |
+|---|---|---|
+| `application.command` | `SubmitExpenseClaimCommand` | 操作する社員の識別子（`operatorId`）、経費申請の内容（`content`） |
+| | `ApproveExpenseClaimCommand`、`SendBackExpenseClaimCommand`、`WithdrawExpenseClaimCommand`、`SettleExpenseClaimCommand` | 経費申請の識別子（`claimId`）、操作する社員の識別子 |
+| | `ResubmitExpenseClaimCommand` | 経費申請の識別子、操作する社員の識別子、経費申請の内容 |
+| | `FindExpenseClaimCommand` | 経費申請の識別子 |
+| | `ClaimContent` | 経費申請の内容（種別、金額、発生日、摘要、領収書の有無）。申請と再申請の Command の一部とする |
+| `application.result` | `ExpenseClaimResult` | 経費申請の識別子、申請者、種別、金額、発生日、摘要、領収書の有無、状態、承認ルート、次の承認者（いない場合は `null`）。すべてのユースケースで共有する |
+
+### Adapter（`application.adapter`）
+
+Adapter は、shared の `Adapter` を実装し、`@Component` を付けて Spring に登録します（D-095）。
+
+| クラス | 変換 |
 |---|---|
-| `ClaimContent` | 経費申請の内容（種別、金額、発生日、摘要、領収書の有無）。申請と再申請の入力に使用する。 |
+| `ClaimContentAdapter` | Command の経費申請の内容（`ClaimContent`）を、ドメイン層の型で保持する `ClaimContentValues` に変換する |
+| `ExpenseClaimResultAdapter` | 経費申請（`ExpenseClaim`）を、`ExpenseClaimResult` に変換する |
+
+`ClaimContentValues` は、`ClaimContentAdapter` の変換先の `record` です。項目は `ClaimContent` と同じで、型はドメイン層の型（`ExpenseType`、`Money` など）です。経費申請の識別子と社員の識別子は、インタラクターが値オブジェクトのコンストラクタ（`new ExpenseClaimId(...)`、`new EmployeeId(...)`）で作成します。
 
 ### 例外（`application.exception`）
 
@@ -32,7 +52,7 @@
 |---|---|
 | `ExpenseClaimNotFoundException` | 経費申請が存在しない（REQ-5-E1）。ユースケースの結果の一部である。 |
 
-プレゼンテーション層は、アプリケーション層のうち `application.usecase` と `application.exception` を参照し、`application.interactor` を参照しません（D-071）。この規則は `LayerDependencyTest` で検証します（`architecture.md`「1. 層構成」）。
+プレゼンテーション層は、アプリケーション層のうち `application.usecase`、`application.command`、`application.result`、`application.exception` を参照し、`application.interactor` を参照しません（D-071、D-095）。この規則は `LayerDependencyTest` で検証します（`architecture.md`「1. 層構成」）。
 
 ### インタラクター（`application.interactor`）
 
@@ -40,13 +60,13 @@
 
 | インタラクター | 受け取るもの |
 |---|---|
-| `SubmitExpenseClaimInteractor` | `OperatorFinder`、`ExpenseClaimRepository`、`SubmissionPolicy`、`ApprovalRoutePolicy`、`Clock` |
-| `ApproveExpenseClaimInteractor` | `ExpenseClaimFinder`、`OperatorRoleFinder`、`ExpenseClaimRepository` |
-| `SendBackExpenseClaimInteractor` | `ExpenseClaimFinder`、`OperatorRoleFinder`、`ExpenseClaimRepository` |
-| `ResubmitExpenseClaimInteractor` | `ExpenseClaimFinder`、`OperatorFinder`、`ExpenseClaimRepository`、`SubmissionPolicy`、`ApprovalRoutePolicy`、`Clock` |
-| `FindExpenseClaimInteractor` | `ExpenseClaimFinder` |
-| `WithdrawExpenseClaimInteractor` | `ExpenseClaimFinder`、`OperatorFinder`、`ExpenseClaimRepository` |
-| `SettleExpenseClaimInteractor` | `ExpenseClaimFinder`、`OperatorRoleFinder`、`ExpenseClaimRepository` |
+| `SubmitExpenseClaimInteractor` | `OperatorFinder`、`ExpenseClaimRepository`、`SubmissionPolicy`、`ApprovalRoutePolicy`、`Clock`、`ClaimContentAdapter`、`ExpenseClaimResultAdapter` |
+| `ApproveExpenseClaimInteractor` | `ExpenseClaimFinder`、`OperatorRoleFinder`、`ExpenseClaimRepository`、`ExpenseClaimResultAdapter` |
+| `SendBackExpenseClaimInteractor` | `ExpenseClaimFinder`、`OperatorRoleFinder`、`ExpenseClaimRepository`、`ExpenseClaimResultAdapter` |
+| `ResubmitExpenseClaimInteractor` | `ExpenseClaimFinder`、`OperatorFinder`、`ExpenseClaimRepository`、`SubmissionPolicy`、`ApprovalRoutePolicy`、`Clock`、`ClaimContentAdapter`、`ExpenseClaimResultAdapter` |
+| `FindExpenseClaimInteractor` | `ExpenseClaimFinder`、`ExpenseClaimResultAdapter` |
+| `WithdrawExpenseClaimInteractor` | `ExpenseClaimFinder`、`OperatorFinder`、`ExpenseClaimRepository`、`ExpenseClaimResultAdapter` |
+| `SettleExpenseClaimInteractor` | `ExpenseClaimFinder`、`OperatorRoleFinder`、`ExpenseClaimRepository`、`ExpenseClaimResultAdapter` |
 
 ### 共通の部品（`application.interactor`）
 
@@ -62,7 +82,7 @@
 
 ## 2. ユースケースの実行
 
-いずれのインタラクターも、処理の名前は `execute` です。
+いずれのインタラクターも、処理の名前は `execute` です。Command の経費申請の内容は `ClaimContentAdapter` でドメイン層の値に変換し、識別子は値オブジェクトのコンストラクタで作成してから、次の手順を実行します（D-095）。
 
 | ユースケース | インタラクター | 手順 |
 |---|---|---|
@@ -74,7 +94,7 @@
 | REQ-6 取り下げる | `WithdrawExpenseClaimInteractor` | 経費申請を取得する。操作する社員を取得する。操作する社員の識別子を指定して `withdraw` を呼び出す。保存する。 |
 | REQ-7 精算する | `SettleExpenseClaimInteractor` | 承認すると同じ手順で、`settle` を呼び出す。 |
 
-いずれの処理も、戻り値として処理の後の経費申請を返します。経費申請の取得は、操作する社員の取得より先に行います。経費申請が存在しない場合は、操作する社員にかかわらず、経費申請が存在しない（404）とします。
+いずれの処理も、処理の後の経費申請を `ExpenseClaimResultAdapter` で `ExpenseClaimResult` に変換して返します。経費申請の取得は、操作する社員の取得より先に行います。経費申請が存在しない場合は、操作する社員にかかわらず、経費申請が存在しない（404）とします。
 
 ### 経費申請の取得
 

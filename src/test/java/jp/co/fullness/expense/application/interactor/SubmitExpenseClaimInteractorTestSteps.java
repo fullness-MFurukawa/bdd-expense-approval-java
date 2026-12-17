@@ -7,12 +7,15 @@ import java.time.LocalDate;
 
 import io.cucumber.java.ja.ならば;
 import io.cucumber.java.ja.もし;
-import jp.co.fullness.expense.application.usecase.ClaimContent;
+import jp.co.fullness.expense.application.command.ClaimContent;
+import jp.co.fullness.expense.application.command.SubmitExpenseClaimCommand;
+import jp.co.fullness.expense.application.result.ExpenseClaimResult;
 import jp.co.fullness.expense.application.usecase.SubmitExpenseClaimUseCase;
 import jp.co.fullness.expense.domain.exception.ClaimRejectedException;
 import jp.co.fullness.expense.domain.exception.OperationNotAllowedException;
 import jp.co.fullness.expense.domain.model.EmployeeId;
 import jp.co.fullness.expense.domain.model.ExpenseClaim;
+import jp.co.fullness.expense.domain.model.ExpenseClaimId;
 import jp.co.fullness.expense.domain.model.ExpenseType;
 import jp.co.fullness.expense.domain.model.Money;
 import jp.co.fullness.expense.domain.model.RejectionReason;
@@ -57,19 +60,21 @@ public class SubmitExpenseClaimInteractorTestSteps {
 	@もし("申請者が {金額} の {種別} を申請する")
 	public void applicantSubmits(Money amount, ExpenseType type) {
 		submit(InteractorCommonSteps.APPLICANT_ID,
-				new ClaimContent(type, amount, LocalDate.now(clock), DEFAULT_DESCRIPTION, DEFAULT_RECEIPT_ATTACHED));
+				new ClaimContent(type.name(), amount.value(), LocalDate.now(clock), DEFAULT_DESCRIPTION,
+						DEFAULT_RECEIPT_ATTACHED));
 	}
 
 	@もし("申請者が 発生日 {日付}、金額 {金額}、領収書 {領収書} で申請する")
 	public void applicantSubmitsWithDetails(LocalDate incurredOn, Money amount, Boolean receiptAttached) {
 		submit(InteractorCommonSteps.APPLICANT_ID,
-				new ClaimContent(DEFAULT_TYPE, amount, incurredOn, DEFAULT_DESCRIPTION, receiptAttached));
+				new ClaimContent(DEFAULT_TYPE.name(), amount.value(), incurredOn, DEFAULT_DESCRIPTION, receiptAttached));
 	}
 
 	@もし("登録されていない社員が {金額} の {種別} を申請する")
 	public void unregisteredEmployeeSubmits(Money amount, ExpenseType type) {
 		submit(InteractorCommonSteps.UNREGISTERED_EMPLOYEE_ID,
-				new ClaimContent(type, amount, LocalDate.now(clock), DEFAULT_DESCRIPTION, DEFAULT_RECEIPT_ATTACHED));
+				new ClaimContent(type.name(), amount.value(), LocalDate.now(clock), DEFAULT_DESCRIPTION,
+						DEFAULT_RECEIPT_ATTACHED));
 	}
 
 	@ならば("申請は受け付けられる")
@@ -89,8 +94,8 @@ public class SubmitExpenseClaimInteractorTestSteps {
 	public void registeredClaimMatchesSubmission() {
 		ExpenseClaim claim = expenseClaimRepository.findById(context.claimId()).orElseThrow();
 		assertThat(claim.applicantId()).isEqualTo(InteractorCommonSteps.APPLICANT_ID);
-		assertThat(claim.type()).isEqualTo(submittedContent.type());
-		assertThat(claim.amount()).isEqualTo(submittedContent.amount());
+		assertThat(claim.type().name()).isEqualTo(submittedContent.type());
+		assertThat(claim.amount().value()).isEqualTo(submittedContent.amount());
 		assertThat(claim.incurredOn()).isEqualTo(submittedContent.incurredOn());
 		assertThat(claim.description()).isEqualTo(submittedContent.description());
 		assertThat(claim.receiptAttached()).isEqualTo(submittedContent.receiptAttached());
@@ -104,8 +109,8 @@ public class SubmitExpenseClaimInteractorTestSteps {
 	private void submit(EmployeeId operatorId, ClaimContent content) {
 		submittedContent = content;
 		try {
-			ExpenseClaim claim = useCase.execute(operatorId, content);
-			context.setClaimId(claim.id());
+			ExpenseClaimResult result = useCase.execute(new SubmitExpenseClaimCommand(operatorId.value(), content));
+			context.setClaimId(new ExpenseClaimId(result.id()));
 		} catch (ClaimRejectedException e) {
 			claimRejected = e;
 		} catch (OperationNotAllowedException e) {

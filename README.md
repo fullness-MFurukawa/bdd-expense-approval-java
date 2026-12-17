@@ -24,6 +24,53 @@
 | `CLAUDE.md` | 規約ファイル |
 | `build.gradle`、`src/` | Spring Boot のプロジェクト（Java + Cucumber-JVM） |
 
+## 設計原則とデザインパターン
+
+このプロジェクトで使用している設計原則、アーキテクチャ、ドメイン駆動設計の構成要素と、適用している箇所を示します。パッケージ名は、`jp.co.fullness.expense` からの相対で示します。設計判断の内容と理由は、`docs/design/decisions.md` の各番号を参照してください。
+
+![アーキテクチャ図](docs/design/images/architecture.png)
+
+### 設計原則
+
+| 設計原則 | 適用している箇所 | 内容 | 設計判断 |
+|---|---|---|---|
+| 単一責任の原則 | `domain.service` の `ApprovalRoutePolicy`、`SubmissionPolicy` | 承認ルートの決定と申請の検証を、経費申請から分離する。 | D-004 |
+| | `infrastructure.adapter` の `ExpenseClaimEntityAdapter`、`EmployeeEntityAdapter` | モデルの変換を、JPA 用のクラスから分離する。JPA 用のクラス（`infrastructure.entity`）は、値の保持だけを担当する。 | D-093 |
+| | `application.adapter` の `ClaimContentAdapter`、`ExpenseClaimResultAdapter` | モデルの変換を、インタラクターから分離する。インタラクターは、ユースケースの実行の手順だけを担当する。 | D-095 |
+| | `presentation.adapter` の `ClaimContentRequestAdapter`、`ExpenseClaimResponseAdapter` | モデルの変換を、要求と応答のクラスから分離する。要求と応答のクラス（`presentation.request`、`presentation.response`）は、値の保持だけを担当する。 | D-096 |
+| | `domain.factory` の `Factory`、`domain.model` の `ExpenseClaimFactoryImpl` | 集約の組み立てを、`ExpenseClaim` から分離する。`ExpenseClaim` が公開する処理は、業務処理だけとする。 | D-094 |
+| 依存関係逆転の原則 | `domain.repository` の `ExpenseClaimRepository`、`EmployeeRepository` と、`infrastructure.repository` の実装 | リポジトリのインターフェイスをドメイン層に置き、インフラストラクチャ層が実装する。ドメイン層は、永続化の方法に依存しない。 | D-046 |
+| | `application.usecase` のユースケースのインターフェイスと、`application.interactor` のインタラクター | プレゼンテーション層は、インタラクターではなく、ユースケースのインターフェイスに依存する。 | D-069、D-071 |
+| インターフェイス分離の原則 | `application.usecase` の `SubmitExpenseClaimUseCase` など7つのインターフェイス | 1つのユースケースに1つのインターフェイスを対応させ、処理は `execute` の1つだけとする。利用する側は、必要なユースケースのインターフェイスだけに依存できる。 | D-070 |
+| | `shared.adapter` の `Adapter`、`BidirectionalAdapter` | 変換だけのインターフェイス（`Adapter`）と、復元を加えたインターフェイス（`BidirectionalAdapter`）を分ける。 | D-093 |
+
+### アーキテクチャ
+
+| 項目 | 適用している箇所 | 内容 | 設計判断 |
+|---|---|---|---|
+| クリーンアーキテクチャの層構成 | `domain`、`application`、`infrastructure`、`presentation` | 依存の向きを内側（ドメイン層）に向ける。ドメイン層は、Java の標準ライブラリとドメイン層自身だけに依存し、Spring と JPA に依存しない。プレゼンテーション層は、ドメイン層のうち例外だけを参照し、要求と応答の本文にはプレゼンテーション層の列挙を使用する。 | D-055、D-068、D-096 |
+| ユースケースとインタラクター | `application.usecase`、`application.interactor` | 『Clean Architecture』の用語に揃え、ユースケースのインターフェイスと、その実装であるインタラクターに分ける。 | D-069、D-070 |
+| Command と Result | `application.command`、`application.result` | ユースケースは、入力（Command）を受け取り、出力（Result）を返す。項目は標準の型とし、ドメイン層の型を使用しない。 | D-095 |
+| フレームワークからの独立 | `domain.service` の `@DomainService`、`domain.factory` の `@DomainFactory`、`config` の `DomainServiceConfiguration`、`DomainFactoryConfiguration` | ドメイン層で定義した、Spring に依存しないアノテーションを付け、Spring への登録はドメイン層の外の設定で行う。 | D-045、D-094 |
+| | `shared.exception` の `InternalException` | データベースへのアクセスの例外を、フレームワークに依存しない例外に変換する。上位の層は、Spring や JPA の例外の型に依存しない。 | D-072、D-075 |
+| 層に属さない共通のパッケージ | `shared` | 複数の層で使用するクラスを置く。Java の標準ライブラリと `shared` 自身だけに依存する。ドメイン層は `shared` を参照しない。 | D-075、D-093 |
+| Adapter | `shared.adapter`（インターフェイス）、`presentation.adapter`、`application.adapter`、`infrastructure.adapter`（実装） | 層をまたぐモデルの変換を担当する。各層の Adapter は、その層の `adapter` パッケージに置く。 | D-093、D-095、D-096 |
+
+このプロジェクトの Adapter は、「モデルの変換を担当するクラス」を指します。インターフェイスの合わないクラスを既存のインターフェイスに合わせる、GoF の Adapter パターンとは異なります。
+
+層の依存は、ArchUnit を使用したテスト `LayerDependencyTest` で検証しています（D-068）。規則は12個で、ドメイン層が他の層や Spring、JPA に依存しないこと、プレゼンテーション層が、インタラクターとアプリケーション層の Adapter に依存しないこと、ドメイン層については例外だけを参照すること、Adapter の実装を `adapter` パッケージに置くこと、`ExpenseClaim` のコンストラクタを呼び出すのは `ExpenseClaim` と `ExpenseClaimFactoryImpl` だけであることなどを含みます（D-074、D-075、D-093、D-094、D-096）。規則の一覧は、`docs/design/architecture.md`「層の依存の検証」に示します。
+
+### ドメイン駆動設計の構成要素
+
+| 構成要素 | 適用している箇所 | 内容 | 設計判断 |
+|---|---|---|---|
+| エンティティ | `domain.model` の `ExpenseClaim`、`Employee` | 識別子（`ExpenseClaimId`、`EmployeeId`）で区別する。 | D-043、D-047 |
+| 値オブジェクト | `domain.model` の `Money`、`EmployeeId`、`ExpenseClaimId`、`ApprovalRoute`、列挙（`ExpenseType`、`ClaimStatus`、`ApproverRole`、`RejectionReason`） | 値で区別し、`record` または列挙とする。`RejectionReason` は、通知する文面を保持する。 | D-006、D-009、D-047 |
+| 集約 | `domain.model` の `ExpenseClaim`（集約ルート） | 申請の内容、状態、承認ルート、承認の記録をまとめる。状態の遷移は、経費申請の処理だけが行う。経費申請の生成は、申請する処理（`submit`）と、Factory による復元に限る。 | D-010、D-094 |
+| ドメインサービス | `domain.service` の `ApprovalRoutePolicy`、`SubmissionPolicy`、`ApproverRoleResolver` | 経費申請に属さない業務の判断（承認ルートの決定、申請の検証、役割の判定）を担当する。`@DomainService` を付ける。 | D-004、D-044、D-045 |
+| リポジトリ | `domain.repository` の `ExpenseClaimRepository`、`EmployeeRepository` | 経費申請と社員を、保存する、識別子で取得する。実装はインフラストラクチャ層に置く。 | D-046 |
+| Factory | `domain.factory` の `Factory`、`domain.model` の `ExpenseClaimFactoryImpl`、`ExpenseClaimSnapshot` | 組み立ての元になる値（`ExpenseClaimSnapshot`）から、経費申請の集約を組み立てる。検証と承認ルートの決定は行わない。 | D-094 |
+
 ## 範囲に含めない事項
 
 このサンプルは、認証を範囲に含めません。申請 API では、操作する社員の識別子を要求のヘッダー `X-Employee-Id` で指定します。実際のシステムでは、認証によって操作する社員を特定する必要があります。

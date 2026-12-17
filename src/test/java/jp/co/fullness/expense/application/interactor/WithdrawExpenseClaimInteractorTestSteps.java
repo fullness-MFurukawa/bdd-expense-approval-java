@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.cucumber.java.ja.ならば;
 import io.cucumber.java.ja.もし;
+import jp.co.fullness.expense.application.command.WithdrawExpenseClaimCommand;
 import jp.co.fullness.expense.application.exception.ExpenseClaimNotFoundException;
 import jp.co.fullness.expense.application.usecase.WithdrawExpenseClaimUseCase;
 import jp.co.fullness.expense.domain.exception.OperationNotAllowedException;
@@ -69,7 +70,7 @@ public class WithdrawExpenseClaimInteractorTestSteps {
 	private void withdraw(ExpenseClaimId claimId, EmployeeId operatorId) {
 		context.setClaimBefore(expenseClaimRepository.findById(claimId).orElse(null));
 		try {
-			useCase.execute(claimId, operatorId);
+			useCase.execute(new WithdrawExpenseClaimCommand(claimId.value(), operatorId.value()));
 		} catch (OperationNotAllowedException e) {
 			context.setOperationNotAllowed(e);
 		} catch (ExpenseClaimNotFoundException e) {

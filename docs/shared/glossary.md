@@ -8,7 +8,7 @@
 
 ## ドメインモデル
 
-ドメイン層（`jp.co.fullness.expense.domain`）のクラスは、エンティティと値オブジェクトを `model` に、ドメインサービスと `DomainService` を `service` に、リポジトリのインターフェイスを `repository` に、例外を `exception` に配置します。
+ドメイン層（`jp.co.fullness.expense.domain`）のクラスは、エンティティと値オブジェクト、Factory の実装と組み立ての元になる値を `model` に、ドメインサービスと `DomainService` を `service` に、Factory のインターフェイスと `DomainFactory` を `factory` に、リポジトリのインターフェイスを `repository` に、例外を `exception` に配置します。
 
 | ユビキタス言語 | 分類 | Java | 備考 |
 |---|---|---|---|
@@ -28,6 +28,10 @@
 | — | リポジトリ | `ExpenseClaimRepository` | インターフェイス。実装はインフラストラクチャ層に置く。実装のために設けた。対応する用語はない。 |
 | — | リポジトリ | `EmployeeRepository` | インターフェイス。実装はインフラストラクチャ層に置く。実装のために設けた。対応する用語はない。 |
 | — | アノテーション | `DomainService` | ドメインサービスに付ける。Spring に依存しない。実装のために設けた。対応する用語はない。 |
+| — | アノテーション | `DomainFactory` | Factory の実装に付ける。Spring に依存しない。実装のために設けた。対応する用語はない。D-094 |
+| — | Factory | `Factory` | インターフェイス（`factory`）。組み立ての元になる値 `S` から集約 `T` を組み立てる（`create`）。実装のために設けた。対応する用語はない。D-094 |
+| — | Factory | `ExpenseClaimFactoryImpl` | `Factory<ExpenseClaimSnapshot, ExpenseClaim>` の実装（`model`）。経費申請を組み立てるだけとし、検証と承認ルートの決定は行わない。経費申請の復元は、この Factory を通す。インフラストラクチャ層の Adapter と、ドメイン層の単体テストのステップ定義（前提の作成）から使用する。実装のために設けた。対応する用語はない。D-094 |
+| — | 値 | `ExpenseClaimSnapshot` | `record`（`model`）。経費申請の組み立ての元になる値。項目は、識別子、申請者、種別、金額、発生日、摘要、領収書の有無、状態、承認ルート、承認の記録。値を保持するだけとする。実装のために設けた。対応する用語はない。D-094 |
 
 ## 列挙の値
 
@@ -90,9 +94,9 @@
 | 申請の検証 | `SubmissionPolicy` | `validate` | 引数は、金額（`Money`）、発生日（`LocalDate`）、領収書の有無（`boolean`）、申請日（`LocalDate`）。戻り値はなし。受け付けない場合は `ClaimRejectedException` を送出する。 | REQ-1-E1 から REQ-1-E4、REQ-4-E3。検証の順序はこのクラスにまとめる。 |
 | 次の承認者 | `ApprovalRoute` | `nextApprover` | 引数は、承認の記録（`List<ApproverRole>`）。戻り値は `Optional<ApproverRole>`。承認ルートのすべての役割が承認した場合は空。 | REQ-2。`ExpenseClaim.nextApprover` は、この処理に委ねる。 |
 | — | `Money` | `isGreaterThan` | 引数は、比べる金額（`Money`）。戻り値は `boolean`。 | 基準額との比較に使用する。「以下」は、この結果の否定で表す。実装のために設けた。対応する用語はない。 |
-| — | `ExpenseClaim` | `restore` | 引数は、識別子、申請者、種別、金額、発生日、摘要、領収書の有無、状態、承認ルート、承認の記録。戻り値は `ExpenseClaim`。 | `static`。保存された内容から経費申請を復元する。検証と承認ルートの決定は行わない。リポジトリの実装と、ドメイン層の単体テストのステップ定義（前提の作成）から使用する。実装のために設けた。対応する用語はない。 |
 | — | `ExpenseClaimId` | `generate` | 戻り値は、新しい `ExpenseClaimId`。 | `static`。`UUID` を生成する。実装のために設けた。対応する用語はない。 |
 | 役割の判定 | `ApproverRoleResolver` | `resolve` | 引数は、操作する社員（`Employee`）、申請者（`Employee`）。戻り値は `Optional<ApproverRole>`。空は役割なしを表す。 | 判定の順序は、要件定義「6. 制約と前提」に従う。 |
+| — | `ClaimRejectedException` | `reasonName` | 戻り値は、受け付けない理由の名前（`String`。`RejectionReason` の列挙の値の名前）。 | プレゼンテーション層が、`RejectionReason` を参照せずに失敗の応答を作成するために使用する。実装のために設けた。対応する用語はない。D-096 |
 | — | `ExpenseClaimRepository` | `save` | 引数は、`ExpenseClaim`。 | 実装のために設けた。対応する用語はない。 |
 | — | `ExpenseClaimRepository` | `findById` | 引数は、`ExpenseClaimId`。戻り値は `Optional<ExpenseClaim>`。 | 実装のために設けた。対応する用語はない。 |
 | — | `EmployeeRepository` | `save` | 引数は、`Employee`。 | サンプルの社員と、テストの社員の登録に使用する。実装のために設けた。対応する用語はない。 |
@@ -109,7 +113,7 @@
 
 ## アプリケーション層
 
-アプリケーション層のクラスは、ユースケースのインターフェイスと入力を `jp.co.fullness.expense.application.usecase` に、ユースケースの実装と、その共通の部品を `jp.co.fullness.expense.application.interactor` に、ユースケースの結果を表す例外を `jp.co.fullness.expense.application.exception` に配置します（D-069、D-071）。1つのユースケースに、1つのインターフェイスと1つのインタラクターを対応させます（D-070）。
+アプリケーション層のクラスは、ユースケースのインターフェイスを `jp.co.fullness.expense.application.usecase` に、ユースケースの入力（Command）を `application.command` に、出力（Result）を `application.result` に、モデルの変換を担当する Adapter を `application.adapter` に、ユースケースの実装と、その共通の部品を `jp.co.fullness.expense.application.interactor` に、ユースケースの結果を表す例外を `jp.co.fullness.expense.application.exception` に配置します（D-069、D-071）。1つのユースケースに、1つのインターフェイスと1つのインタラクターを対応させます（D-070）。
 
 | ユビキタス言語 | Java | 備考 |
 |---|---|---|
@@ -121,26 +125,39 @@
 | — | `WithdrawExpenseClaimUseCase` | 取り下げるユースケースのインターフェイス。REQ-6 |
 | — | `SettleExpenseClaimUseCase` | 精算するユースケースのインターフェイス。REQ-7 |
 | — | `SubmitExpenseClaimInteractor` など | 各ユースケースの実装（`interactor`）。名前は、インターフェイスの名前の `UseCase` を `Interactor` に替えたもの。`@Service`、`@Transactional` を付ける。実装のために設けた。対応する用語はない。 |
-| 申請する | `SubmitExpenseClaimUseCase.execute` | 引数は、操作する社員の識別子（`EmployeeId`）、経費申請の内容（`ClaimContent`）。戻り値は `ExpenseClaim`。 |
-| 承認する | `ApproveExpenseClaimUseCase.execute` | 引数は、経費申請の識別子（`ExpenseClaimId`）、操作する社員の識別子。戻り値は `ExpenseClaim`。 |
-| 差し戻す | `SendBackExpenseClaimUseCase.execute` | 引数と戻り値は、承認すると同じ。 |
-| 修正して再申請する | `ResubmitExpenseClaimUseCase.execute` | 引数は、経費申請の識別子、操作する社員の識別子、経費申請の内容。戻り値は `ExpenseClaim`。 |
-| 参照する | `FindExpenseClaimUseCase.execute` | 引数は、経費申請の識別子。戻り値は `ExpenseClaim`。 |
-| 取り下げる | `WithdrawExpenseClaimUseCase.execute` | 引数と戻り値は、承認すると同じ。 |
-| 精算する | `SettleExpenseClaimUseCase.execute` | 引数と戻り値は、承認すると同じ。 |
+| 申請する | `SubmitExpenseClaimUseCase.execute` | 引数は `SubmitExpenseClaimCommand`。戻り値は `ExpenseClaimResult`。 |
+| 承認する | `ApproveExpenseClaimUseCase.execute` | 引数は `ApproveExpenseClaimCommand`。戻り値は `ExpenseClaimResult`。 |
+| 差し戻す | `SendBackExpenseClaimUseCase.execute` | 引数は `SendBackExpenseClaimCommand`。戻り値は `ExpenseClaimResult`。 |
+| 修正して再申請する | `ResubmitExpenseClaimUseCase.execute` | 引数は `ResubmitExpenseClaimCommand`。戻り値は `ExpenseClaimResult`。 |
+| 参照する | `FindExpenseClaimUseCase.execute` | 引数は `FindExpenseClaimCommand`。戻り値は `ExpenseClaimResult`。 |
+| 取り下げる | `WithdrawExpenseClaimUseCase.execute` | 引数は `WithdrawExpenseClaimCommand`。戻り値は `ExpenseClaimResult`。 |
+| 精算する | `SettleExpenseClaimUseCase.execute` | 引数は `SettleExpenseClaimCommand`。戻り値は `ExpenseClaimResult`。 |
 | — | `ExpenseClaimFinder` | インタラクターの共通の部品（`interactor`、package-private）。経費申請を取得する（`find`）。存在しなければ `ExpenseClaimNotFoundException`。実装のために設けた。対応する用語はない。 |
 | — | `OperatorFinder` | インタラクターの共通の部品。操作する社員を取得する（`find`）。登録されていなければ `OperationNotAllowedException`。実装のために設けた。対応する用語はない。 |
 | — | `OperatorRoleFinder` | インタラクターの共通の部品。操作する社員の役割を取得する（`find`）。判定は `ApproverRoleResolver` が行う。役割なしなら `OperationNotAllowedException`。実装のために設けた。対応する用語はない。 |
-| 経費申請の内容 | `ClaimContent` | `record`（`usecase`）。種別、金額、発生日、摘要、領収書の有無を保持する。 |
+| 経費申請の内容 | `ClaimContent` | `record`（`command`）。種別（列挙の値の名前）、金額、発生日、摘要、領収書の有無を、標準の型で保持する。申請と再申請の Command の一部とする。D-095 |
+| — | `SubmitExpenseClaimCommand` | `record`（`command`）。申請するユースケースの入力。操作する社員の識別子（`operatorId`）、経費申請の内容（`content`）。実装のために設けた。対応する用語はない。D-095 |
+| — | `ApproveExpenseClaimCommand` | `record`。承認するユースケースの入力。経費申請の識別子（`claimId`）、操作する社員の識別子。実装のために設けた。対応する用語はない。D-095 |
+| — | `SendBackExpenseClaimCommand` | `record`。差し戻すユースケースの入力。項目は、承認すると同じ。実装のために設けた。対応する用語はない。D-095 |
+| — | `ResubmitExpenseClaimCommand` | `record`。修正して再申請するユースケースの入力。経費申請の識別子、操作する社員の識別子、経費申請の内容。実装のために設けた。対応する用語はない。D-095 |
+| — | `FindExpenseClaimCommand` | `record`。参照するユースケースの入力。経費申請の識別子。実装のために設けた。対応する用語はない。D-095 |
+| — | `WithdrawExpenseClaimCommand` | `record`。取り下げるユースケースの入力。項目は、承認すると同じ。実装のために設けた。対応する用語はない。D-095 |
+| — | `SettleExpenseClaimCommand` | `record`。精算するユースケースの入力。項目は、承認すると同じ。実装のために設けた。対応する用語はない。D-095 |
+| — | `ExpenseClaimResult` | `record`（`result`）。ユースケースの結果（経費申請の内容）。すべてのユースケースで共有する。種別、状態、役割は列挙の値の名前で、次の承認者がいない場合は `null` で表す。実装のために設けた。対応する用語はない。D-095 |
+| — | `ClaimContentAdapter` | `Adapter<ClaimContent, ClaimContentValues>` の実装（`adapter`）。経費申請の内容を、ドメイン層の値に変換する。実装のために設けた。対応する用語はない。D-095 |
+| — | `ClaimContentValues` | `record`（`adapter`）。経費申請の内容を、ドメイン層の型で保持する。`ClaimContentAdapter` の変換先。実装のために設けた。対応する用語はない。D-095 |
+| — | `ExpenseClaimResultAdapter` | `Adapter<ExpenseClaim, ExpenseClaimResult>` の実装（`adapter`）。経費申請を、ユースケースの結果に変換する。実装のために設けた。対応する用語はない。D-095 |
 
 ## インフラストラクチャ層
 
-インフラストラクチャ層のクラスは、`jp.co.fullness.expense.infrastructure` の配下に、JPA 用のクラスを `entity` に、Spring Data JPA のインターフェイスとリポジトリの実装を `repository` に、`SampleEmployeeLoader` を `initializer` に配置します（D-071）。
+インフラストラクチャ層のクラスは、`jp.co.fullness.expense.infrastructure` の配下に、Adapter を `adapter` に、JPA 用のクラスを `entity` に、Spring Data JPA のインターフェイスとリポジトリの実装を `repository` に、`SampleEmployeeLoader` を `initializer` に配置します（D-071、D-093）。
 
 | ユビキタス言語 | Java | 備考 |
 |---|---|---|
-| — | `ExpenseClaimEntity` | 経費申請を保存する JPA 用のクラス。実装のために設けた。対応する用語はない。 |
-| — | `EmployeeEntity` | 社員を保存する JPA 用のクラス。実装のために設けた。対応する用語はない。 |
+| — | `ExpenseClaimEntityAdapter` | `ExpenseClaim` と `ExpenseClaimEntity` を相互に変換する（`adapter`）。`BidirectionalAdapter` を実装する。復元は、`ExpenseClaimSnapshot` を作成し、Factory（`create`）で行う。Factory はインターフェイスの型で受け取る。実装のために設けた。対応する用語はない。D-093 |
+| — | `EmployeeEntityAdapter` | `Employee` と `EmployeeEntity` を相互に変換する（`adapter`）。`BidirectionalAdapter` を実装する。実装のために設けた。対応する用語はない。D-093 |
+| — | `ExpenseClaimEntity` | 経費申請を保存する JPA 用のクラス。値の保持だけを担当する。実装のために設けた。対応する用語はない。 |
+| — | `EmployeeEntity` | 社員を保存する JPA 用のクラス。値の保持だけを担当する。実装のために設けた。対応する用語はない。 |
 | — | `ExpenseClaimJpaRepository` | Spring Data JPA のインターフェイス。実装のために設けた。対応する用語はない。 |
 | — | `EmployeeJpaRepository` | Spring Data JPA のインターフェイス。実装のために設けた。対応する用語はない。 |
 | — | `JpaExpenseClaimRepository` | `ExpenseClaimRepository` の実装。実装のために設けた。対応する用語はない。 |
@@ -149,15 +166,29 @@
 
 ## プレゼンテーション層
 
-プレゼンテーション層のクラスは、`jp.co.fullness.expense.presentation` の配下に、`ExpenseClaimController` と `ExpenseClaimApi` を `controller` に、`ClaimContentRequest` を `request` に、`ExpenseClaimResponse` を `response` に、`ApiExceptionHandler` を `handler` に配置します（D-071）。
+プレゼンテーション層のクラスは、`jp.co.fullness.expense.presentation` の配下に、`ExpenseClaimController` と `ExpenseClaimApi` を `controller` に、`ClaimContentRequest` を `request` に、`ExpenseClaimResponse` を `response` に、`ApiExceptionHandler` を `handler` に、モデルの変換を担当する Adapter を `adapter` に、要求と応答の本文で使用する列挙を `value` に配置します（D-071、D-096）。
 
 | ユビキタス言語 | Java | 備考 |
 |---|---|---|
 | — | `ExpenseClaimController` | 申請 API。`ExpenseClaimApi` を実装する。実装のために設けた。対応する用語はない。 |
 | — | `ExpenseClaimApi` | 申請 API の説明（OpenAPI）を記述するインターフェイス（`controller`）。実装のために設けた。対応する用語はない。D-074 |
-| 経費申請の内容 | `ClaimContentRequest` | `record`。申請と再申請の要求の本文。 |
-| — | `ExpenseClaimResponse` | `record`。応答の本文。実装のために設けた。対応する用語はない。 |
+| 経費申請の内容 | `ClaimContentRequest` | `record`。申請と再申請の要求の本文。値の保持だけを担当する。 |
+| — | `ExpenseClaimResponse` | `record`。応答の本文。値の保持だけを担当する。実装のために設けた。対応する用語はない。 |
+| — | `ClaimContentRequestAdapter` | `Adapter<ClaimContentRequest, ClaimContent>` の実装（`adapter`）。要求の本文を、Command の経費申請の内容に変換する。実装のために設けた。対応する用語はない。D-096 |
+| — | `ExpenseClaimResponseAdapter` | `Adapter<ExpenseClaimResult, ExpenseClaimResponse>` の実装（`adapter`）。ユースケースの結果を、応答の本文に変換する。実装のために設けた。対応する用語はない。D-096 |
+| 種別 | `ExpenseTypeValue` | 列挙（`value`）。要求と応答の本文の種別。値の名前と順序は `ExpenseType` と同じ。D-096 |
+| 経費申請の状態 | `ClaimStatusValue` | 列挙（`value`）。応答の本文の状態。値の名前と順序は `ClaimStatus` と同じ。D-096 |
+| 承認者の役割 | `ApproverRoleValue` | 列挙（`value`）。応答の本文の承認ルートと次の承認者。値の名前と順序は `ApproverRole` と同じ。D-096 |
 | — | `ApiExceptionHandler` | 例外を Problem Details に変換する。実装のために設けた。対応する用語はない。 |
+
+## 層に属さない共通のパッケージ
+
+層に属さない共通のパッケージ（`jp.co.fullness.expense.shared`）のうち、変換のインターフェイスを `adapter` に配置します（D-093）。`InternalException` は「例外」に記述します。
+
+| ユビキタス言語 | Java | 備考 |
+|---|---|---|
+| — | `Adapter` | 変換元 `S` を変換先 `T` に変換するインターフェイス（`convert`）。各層の Adapter が実装する。実装のために設けた。対応する用語はない。D-093 |
+| — | `BidirectionalAdapter` | `Adapter` を継承し、変換先 `T` から変換元 `S` を復元する（`restore`）インターフェイス。実装のために設けた。対応する用語はない。D-093 |
 
 ## 設定
 
@@ -166,6 +197,7 @@
 | ユビキタス言語 | Java | 備考 |
 |---|---|---|
 | — | `DomainServiceConfiguration` | `DomainService` が付いたクラスを Spring に登録する。実装のために設けた。対応する用語はない。 |
+| — | `DomainFactoryConfiguration` | `DomainFactory` が付いたクラスを Spring に登録する。実装のために設けた。対応する用語はない。D-094 |
 | — | `ClockConfiguration` | 時計（`java.time.Clock`）を登録する。実装のために設けた。対応する用語はない。 |
 
 ## ステップ定義

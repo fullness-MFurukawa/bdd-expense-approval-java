@@ -3,11 +3,11 @@ package jp.co.fullness.expense.infrastructure.entity;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import jp.co.fullness.expense.domain.model.Employee;
-import jp.co.fullness.expense.domain.model.EmployeeId;
 
 /**
  * 社員を保存する JPA 用のクラス。
+ *
+ * <p>値の保持だけを担当する。社員との変換は、infrastructure.adapter の EmployeeEntityAdapter が行う（D-093）。
  */
 @Entity
 @Table(name = "employee")
@@ -22,24 +22,26 @@ public class EmployeeEntity {
 	protected EmployeeEntity() {
 	}
 
-	public static EmployeeEntity from(Employee employee) {
-		EmployeeEntity entity = new EmployeeEntity();
-		entity.id = employee.id().value();
-		entity.supervisorId = valueOf(employee.supervisorId());
-		entity.departmentHeadId = valueOf(employee.departmentHeadId());
-		entity.accountingStaff = employee.accountingStaff();
-		return entity;
+	public EmployeeEntity(String id, String supervisorId, String departmentHeadId, boolean accountingStaff) {
+		this.id = id;
+		this.supervisorId = supervisorId;
+		this.departmentHeadId = departmentHeadId;
+		this.accountingStaff = accountingStaff;
 	}
 
-	public Employee toDomain() {
-		return new Employee(new EmployeeId(id), idOf(supervisorId), idOf(departmentHeadId), accountingStaff);
+	public String getId() {
+		return id;
 	}
 
-	private static String valueOf(EmployeeId id) {
-		return id == null ? null : id.value();
+	public String getSupervisorId() {
+		return supervisorId;
 	}
 
-	private static EmployeeId idOf(String value) {
-		return value == null ? null : new EmployeeId(value);
+	public String getDepartmentHeadId() {
+		return departmentHeadId;
+	}
+
+	public boolean isAccountingStaff() {
+		return accountingStaff;
 	}
 }

@@ -16,7 +16,9 @@ import jp.co.fullness.expense.domain.model.ClaimStatus;
 import jp.co.fullness.expense.domain.model.Employee;
 import jp.co.fullness.expense.domain.model.EmployeeId;
 import jp.co.fullness.expense.domain.model.ExpenseClaim;
+import jp.co.fullness.expense.domain.model.ExpenseClaimFactoryImpl;
 import jp.co.fullness.expense.domain.model.ExpenseClaimId;
+import jp.co.fullness.expense.domain.model.ExpenseClaimSnapshot;
 import jp.co.fullness.expense.domain.model.ExpenseType;
 import jp.co.fullness.expense.domain.model.Money;
 import jp.co.fullness.expense.domain.repository.EmployeeRepository;
@@ -40,9 +42,10 @@ class OperatorRoleFinderTest {
 		when(employeeRepository.findById(OPERATOR)).thenReturn(Optional.of(new Employee(OPERATOR, null, null, false)));
 		when(employeeRepository.findById(APPLICANT)).thenReturn(Optional.empty());
 
-		ExpenseClaim claim = ExpenseClaim.restore(ExpenseClaimId.generate(), APPLICANT, ExpenseType.TRANSPORTATION,
+		ExpenseClaim claim = new ExpenseClaimFactoryImpl().create(new ExpenseClaimSnapshot(
+				ExpenseClaimId.generate(), APPLICANT, ExpenseType.TRANSPORTATION,
 				new Money(1000), LocalDate.of(2027, 9, 15), "交通費", true, ClaimStatus.PENDING_APPROVAL,
-				new ApprovalRoute(List.of(ApproverRole.SUPERVISOR)), List.of());
+				new ApprovalRoute(List.of(ApproverRole.SUPERVISOR)), List.of()));
 
 		assertThatThrownBy(() -> operatorRoleFinder.find(claim, OPERATOR))
 				.isInstanceOf(InternalException.class);

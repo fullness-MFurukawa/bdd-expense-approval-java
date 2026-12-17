@@ -11,8 +11,12 @@ import io.cucumber.datatable.DataTable;
 import io.cucumber.java.Before;
 import io.cucumber.java.ja.ならば;
 import io.cucumber.java.ja.前提;
+import jp.co.fullness.expense.application.command.ApproveExpenseClaimCommand;
+import jp.co.fullness.expense.application.command.ClaimContent;
+import jp.co.fullness.expense.application.command.SendBackExpenseClaimCommand;
+import jp.co.fullness.expense.application.command.SubmitExpenseClaimCommand;
+import jp.co.fullness.expense.application.result.ExpenseClaimResult;
 import jp.co.fullness.expense.application.usecase.ApproveExpenseClaimUseCase;
-import jp.co.fullness.expense.application.usecase.ClaimContent;
 import jp.co.fullness.expense.application.usecase.SendBackExpenseClaimUseCase;
 import jp.co.fullness.expense.application.usecase.SubmitExpenseClaimUseCase;
 import jp.co.fullness.expense.domain.model.ApprovalRoute;
@@ -21,6 +25,7 @@ import jp.co.fullness.expense.domain.model.ClaimStatus;
 import jp.co.fullness.expense.domain.model.Employee;
 import jp.co.fullness.expense.domain.model.EmployeeId;
 import jp.co.fullness.expense.domain.model.ExpenseClaim;
+import jp.co.fullness.expense.domain.model.ExpenseClaimId;
 import jp.co.fullness.expense.domain.model.ExpenseType;
 import jp.co.fullness.expense.domain.model.Money;
 import jp.co.fullness.expense.domain.repository.EmployeeRepository;
@@ -110,9 +115,9 @@ public class InteractorCommonSteps {
 
 	@前提("申請者が {金額} の {種別} を申請した")
 	public void applicantSubmitted(Money amount, ExpenseType type) {
-		ExpenseClaim claim = submitUseCase.execute(APPLICANT_ID,
-				new ClaimContent(type, amount, LocalDate.now(clock), DEFAULT_DESCRIPTION, true));
-		context.setClaimId(claim.id());
+		ExpenseClaimResult result = submitUseCase.execute(new SubmitExpenseClaimCommand(APPLICANT_ID.value(),
+				new ClaimContent(type.name(), amount.value(), LocalDate.now(clock), DEFAULT_DESCRIPTION, true)));
+		context.setClaimId(new ExpenseClaimId(result.id()));
 	}
 
 	/**
@@ -123,9 +128,9 @@ public class InteractorCommonSteps {
 		LocalDate today = LocalDate.now(clock);
 		clock.setToday(submittedOn);
 		try {
-			ExpenseClaim claim = submitUseCase.execute(APPLICANT_ID,
-					new ClaimContent(DEFAULT_TYPE, DEFAULT_AMOUNT, incurredOn, DEFAULT_DESCRIPTION, true));
-			context.setClaimId(claim.id());
+			ExpenseClaimResult result = submitUseCase.execute(new SubmitExpenseClaimCommand(APPLICANT_ID.value(),
+					new ClaimContent(DEFAULT_TYPE.name(), DEFAULT_AMOUNT.value(), incurredOn, DEFAULT_DESCRIPTION, true)));
+			context.setClaimId(new ExpenseClaimId(result.id()));
 		} finally {
 			clock.setToday(today);
 		}
@@ -134,23 +139,26 @@ public class InteractorCommonSteps {
 	@前提("申請者が次の内容で申請した:")
 	public void applicantSubmittedWithContent(DataTable table) {
 		Map<String, String> values = table.asMap();
-		ExpenseClaim claim = submitUseCase.execute(APPLICANT_ID, new ClaimContent(
-				StepValueConverter.expenseType(values.get("種別")),
-				StepValueConverter.money(values.get("金額")),
-				StepValueConverter.date(values.get("発生日")),
-				values.get("摘要"),
-				StepValueConverter.receiptAttached(values.get("領収書"))));
-		context.setClaimId(claim.id());
+		ExpenseClaimResult result = submitUseCase.execute(new SubmitExpenseClaimCommand(APPLICANT_ID.value(),
+				new ClaimContent(
+						StepValueConverter.expenseType(values.get("種別")).name(),
+						StepValueConverter.money(values.get("金額")).value(),
+						StepValueConverter.date(values.get("発生日")),
+						values.get("摘要"),
+						StepValueConverter.receiptAttached(values.get("領収書")))));
+		context.setClaimId(new ExpenseClaimId(result.id()));
 	}
 
 	@前提("{役割}が経費申請を承認した")
 	public void approverApproved(ApproverRole role) {
-		approveUseCase.execute(context.claimId(), OPERATORS.get(role));
+		approveUseCase.execute(
+				new ApproveExpenseClaimCommand(context.claimId().value(), OPERATORS.get(role).value()));
 	}
 
 	@前提("{役割}が経費申請を差し戻した")
 	public void approverSentBack(ApproverRole role) {
-		sendBackUseCase.execute(context.claimId(), OPERATORS.get(role));
+		sendBackUseCase.execute(
+				new SendBackExpenseClaimCommand(context.claimId().value(), OPERATORS.get(role).value()));
 	}
 
 	@ならば("その操作は受け付けられない")

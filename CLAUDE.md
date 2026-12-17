@@ -63,12 +63,14 @@ interface の日本語の表記は「インターフェイス」とします。�
 - ドメインモデルは、`docs/design/domain.md` に従う。アプリケーション層、インフラストラクチャ層、プレゼンテーション層は、それぞれ `application.md`、`infrastructure.md`、`presentation.md` に従う。
 - アプリケーション層、インフラストラクチャ層、プレゼンテーション層、設定（`jp.co.fullness.expense.config`）では、Spring のアノテーションを使用する。
 - ドメインサービスには、ドメイン層の `@DomainService` を付ける。Spring への登録は、設定の `DomainServiceConfiguration` が行う。
-- アプリケーション層は、ユースケースのインターフェイス（`application.usecase`）と、その実装であるインタラクター（`application.interactor`）に分ける。プレゼンテーション層は、アプリケーション層のうち `application.usecase` と `application.exception` を参照し、`application.interactor` を参照しない。
+- Factory の実装には、ドメイン層の `@DomainFactory` を付ける。Spring への登録は、設定の `DomainFactoryConfiguration` が行う。経費申請の復元は、Factory を通す方法だけとする。
+- アプリケーション層は、ユースケースのインターフェイス（`application.usecase`）と、その実装であるインタラクター（`application.interactor`）に分ける。プレゼンテーション層は、アプリケーション層のうち `application.usecase`、`application.command`、`application.result`、`application.exception` を参照し、`application.interactor` を参照しない。ユースケースのインターフェイスは、Command を受け取り、Result を返す。Command と Result の項目は標準の型とし、ドメイン層の型を使用しない。
+- プレゼンテーション層は、`application.adapter` を参照しない。ドメイン層のうち例外（`domain.exception`）だけを参照し、要求と応答の本文の種別、状態、役割には、プレゼンテーション層の列挙（`presentation.value`）を使用する。
 - 1つのユースケースに、1つのインターフェイスと1つのインタラクターを対応させる。インターフェイスの処理は `execute` の1つだけとする。複数のインタラクターで共通の処理は、`application.interactor` の中の共通の部品とする。
 - 各層のパッケージは、クラスの種類ごとに分ける（`docs/design/architecture.md`「2. パッケージ構成」）。
 - Lombok は使用しない。
 - OpenAPI のアノテーション（springdoc-openapi）は、プレゼンテーション層だけで使用する。申請 API の説明は、`presentation.controller` の `ExpenseClaimApi` に記述する。
-- `jp.co.fullness.expense.shared` は、層ではなく、どの層にも属さない共通のパッケージである。Java の標準ライブラリと shared 自身だけに依存させる。ドメイン層は、shared を参照しない。システムの内部のエラー（`InternalException`）は、`shared.exception` に置く。
+- `jp.co.fullness.expense.shared` は、層ではなく、どの層にも属さない共通のパッケージである。Java の標準ライブラリと shared 自身だけに依存させる。ドメイン層は、shared を参照しない。システムの内部のエラー（`InternalException`）は、`shared.exception` に置く。変換のインターフェイス（`Adapter`、`BidirectionalAdapter`）は、`shared.adapter` に置き、各層の Adapter はその層の `adapter` パッケージに置く。
 - 層の依存は、`LayerDependencyTest`（ArchUnit）で検証する。層の規則を変更した場合は、同じ作業の中で `LayerDependencyTest` も更新する。
 
 ### 命名
@@ -89,7 +91,7 @@ interface の日本語の表記は「インターフェイス」とします。�
 - テストの対象のクラス、.feature、テストドライバ、ステップ定義を1対1に対応させ、配置を `src/main` のパッケージに揃える。テストドライバは `<対象のクラス>Test`、ステップ定義は `<対象のクラス>TestSteps` とする。
 - シナリオを作成する対象は、業務処理を持つクラスと、要件定義が定める値を保持するクラスとする。値を保持するだけのクラスと、対応する用語のない部品は対象としない。
 - ドメイン層は単体テストとし、協調するクラスはテストダブルに替える。リポジトリの実装、インタラクター、コントローラは結合テストとする。各層の水準は、`docs/design/testing.md`「2. 層ごとのテストの水準」に従う。
-- 例外の変換、500 の応答、OpenAPI の仕様、層の依存は、JUnit のテストで検証する。
+- 例外の変換、500 の応答、OpenAPI の仕様、層の依存、プレゼンテーション層とドメイン層の列挙の値の一致は、JUnit のテストで検証する。
 - 新しいシナリオを作成した際は、対象の処理に一時的に誤りを入れて、対応するシナリオが失敗することを確かめる。
 
 ### ステップ定義

@@ -3,6 +3,9 @@ package jp.co.fullness.expense.application.interactor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import jp.co.fullness.expense.application.adapter.ExpenseClaimResultAdapter;
+import jp.co.fullness.expense.application.command.SettleExpenseClaimCommand;
+import jp.co.fullness.expense.application.result.ExpenseClaimResult;
 import jp.co.fullness.expense.application.usecase.SettleExpenseClaimUseCase;
 import jp.co.fullness.expense.domain.model.EmployeeId;
 import jp.co.fullness.expense.domain.model.ExpenseClaim;
@@ -19,19 +22,21 @@ public class SettleExpenseClaimInteractor implements SettleExpenseClaimUseCase {
 	private final ExpenseClaimFinder expenseClaimFinder;
 	private final OperatorRoleFinder operatorRoleFinder;
 	private final ExpenseClaimRepository expenseClaimRepository;
+	private final ExpenseClaimResultAdapter resultAdapter;
 
 	SettleExpenseClaimInteractor(ExpenseClaimFinder expenseClaimFinder, OperatorRoleFinder operatorRoleFinder,
-			ExpenseClaimRepository expenseClaimRepository) {
+			ExpenseClaimRepository expenseClaimRepository, ExpenseClaimResultAdapter resultAdapter) {
 		this.expenseClaimFinder = expenseClaimFinder;
 		this.operatorRoleFinder = operatorRoleFinder;
 		this.expenseClaimRepository = expenseClaimRepository;
+		this.resultAdapter = resultAdapter;
 	}
 
 	@Override
-	public ExpenseClaim execute(ExpenseClaimId id, EmployeeId operatorId) {
-		ExpenseClaim claim = expenseClaimFinder.find(id);
-		claim.settle(operatorRoleFinder.find(claim, operatorId));
+	public ExpenseClaimResult execute(SettleExpenseClaimCommand command) {
+		ExpenseClaim claim = expenseClaimFinder.find(new ExpenseClaimId(command.claimId()));
+		claim.settle(operatorRoleFinder.find(claim, new EmployeeId(command.operatorId())));
 		expenseClaimRepository.save(claim);
-		return claim;
+		return resultAdapter.convert(claim);
 	}
 }

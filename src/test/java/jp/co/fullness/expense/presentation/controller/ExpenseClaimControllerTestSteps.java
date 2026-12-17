@@ -22,15 +22,17 @@ import io.cucumber.java.Before;
 import io.cucumber.java.ja.ならば;
 import io.cucumber.java.ja.もし;
 import io.cucumber.java.ja.前提;
+import jp.co.fullness.expense.application.command.ApproveExpenseClaimCommand;
+import jp.co.fullness.expense.application.command.ClaimContent;
+import jp.co.fullness.expense.application.command.SendBackExpenseClaimCommand;
+import jp.co.fullness.expense.application.command.SubmitExpenseClaimCommand;
+import jp.co.fullness.expense.application.result.ExpenseClaimResult;
 import jp.co.fullness.expense.application.usecase.ApproveExpenseClaimUseCase;
-import jp.co.fullness.expense.application.usecase.ClaimContent;
 import jp.co.fullness.expense.application.usecase.SendBackExpenseClaimUseCase;
 import jp.co.fullness.expense.application.usecase.SubmitExpenseClaimUseCase;
 import jp.co.fullness.expense.domain.model.ApproverRole;
 import jp.co.fullness.expense.domain.model.Employee;
 import jp.co.fullness.expense.domain.model.EmployeeId;
-import jp.co.fullness.expense.domain.model.ExpenseClaim;
-import jp.co.fullness.expense.domain.model.ExpenseClaimId;
 import jp.co.fullness.expense.domain.model.ExpenseType;
 import jp.co.fullness.expense.domain.model.Money;
 import jp.co.fullness.expense.domain.repository.EmployeeRepository;
@@ -140,15 +142,15 @@ public class ExpenseClaimControllerTestSteps {
 
 	@前提("申請者が {金額} の {種別} を申請した")
 	public void applicantSubmitted(Money amount, ExpenseType type) {
-		submitted(new ClaimContent(type, amount, today(), DEFAULT_DESCRIPTION, DEFAULT_RECEIPT_ATTACHED));
+		submitted(new ClaimContent(type.name(), amount.value(), today(), DEFAULT_DESCRIPTION, DEFAULT_RECEIPT_ATTACHED));
 	}
 
 	@前提("申請者が次の内容で申請した:")
 	public void applicantSubmittedWithContent(DataTable table) {
 		Map<String, String> values = table.asMap();
 		submitted(new ClaimContent(
-				StepValueConverter.expenseType(values.get("種別")),
-				StepValueConverter.money(values.get("金額")),
+				StepValueConverter.expenseType(values.get("種別")).name(),
+				StepValueConverter.money(values.get("金額")).value(),
 				StepValueConverter.date(values.get("発生日")),
 				values.get("摘要"),
 				StepValueConverter.receiptAttached(values.get("領収書"))));
@@ -156,14 +158,14 @@ public class ExpenseClaimControllerTestSteps {
 
 	@前提("{役割}が経費申請を承認した")
 	public void approverApproved(ApproverRole role) {
-		approveUseCase.execute(new ExpenseClaimId(UUID.fromString(claimId)),
-				OPERATORS.get(role));
+		approveUseCase.execute(new ApproveExpenseClaimCommand(UUID.fromString(claimId),
+				OPERATORS.get(role).value()));
 	}
 
 	@前提("{役割}が経費申請を差し戻した")
 	public void approverSentBack(ApproverRole role) {
-		sendBackUseCase.execute(new ExpenseClaimId(UUID.fromString(claimId)),
-				OPERATORS.get(role));
+		sendBackUseCase.execute(new SendBackExpenseClaimCommand(UUID.fromString(claimId),
+				OPERATORS.get(role).value()));
 	}
 
 	// ── 申請する ──
@@ -374,8 +376,9 @@ public class ExpenseClaimControllerTestSteps {
 	// ── 要求の組み立てと送信 ──
 
 	private void submitted(ClaimContent content) {
-		ExpenseClaim claim = submitUseCase.execute(APPLICANT_ID, content);
-		claimId = claim.id().value().toString();
+		ExpenseClaimResult result = submitUseCase.execute(
+				new SubmitExpenseClaimCommand(APPLICANT_ID.value(), content));
+		claimId = result.id().toString();
 	}
 
 	private void submit(EmployeeId operatorId, Map<String, Object> content) {

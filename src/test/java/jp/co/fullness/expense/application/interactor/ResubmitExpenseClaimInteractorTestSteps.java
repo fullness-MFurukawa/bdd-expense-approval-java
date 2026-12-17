@@ -7,8 +7,9 @@ import java.time.LocalDate;
 
 import io.cucumber.java.ja.ならば;
 import io.cucumber.java.ja.もし;
+import jp.co.fullness.expense.application.command.ClaimContent;
+import jp.co.fullness.expense.application.command.ResubmitExpenseClaimCommand;
 import jp.co.fullness.expense.application.exception.ExpenseClaimNotFoundException;
-import jp.co.fullness.expense.application.usecase.ClaimContent;
 import jp.co.fullness.expense.application.usecase.ResubmitExpenseClaimUseCase;
 import jp.co.fullness.expense.domain.exception.ClaimRejectedException;
 import jp.co.fullness.expense.domain.exception.OperationNotAllowedException;
@@ -61,8 +62,8 @@ public class ResubmitExpenseClaimInteractorTestSteps {
 
 	@もし("申請者が 発生日 {日付}、金額 {金額}、領収書 {領収書} で再申請する")
 	public void applicantResubmitsWithDetails(LocalDate incurredOn, Money amount, Boolean receiptAttached) {
-		resubmit(context.claimId(), InteractorCommonSteps.APPLICANT_ID, new ClaimContent(DEFAULT_TYPE, amount,
-				incurredOn, InteractorCommonSteps.DEFAULT_DESCRIPTION, receiptAttached));
+		resubmit(context.claimId(), InteractorCommonSteps.APPLICANT_ID, new ClaimContent(DEFAULT_TYPE.name(),
+				amount.value(), incurredOn, InteractorCommonSteps.DEFAULT_DESCRIPTION, receiptAttached));
 	}
 
 	@もし("申請者でない社員が {金額} の {種別} で再申請する")
@@ -103,8 +104,8 @@ public class ResubmitExpenseClaimInteractorTestSteps {
 	public void registeredClaimMatchesResubmission() {
 		ExpenseClaim claim = registeredClaim();
 		assertThat(claim.applicantId()).isEqualTo(InteractorCommonSteps.APPLICANT_ID);
-		assertThat(claim.type()).isEqualTo(resubmittedContent.type());
-		assertThat(claim.amount()).isEqualTo(resubmittedContent.amount());
+		assertThat(claim.type().name()).isEqualTo(resubmittedContent.type());
+		assertThat(claim.amount().value()).isEqualTo(resubmittedContent.amount());
 		assertThat(claim.incurredOn()).isEqualTo(resubmittedContent.incurredOn());
 		assertThat(claim.description()).isEqualTo(resubmittedContent.description());
 		assertThat(claim.receiptAttached()).isEqualTo(resubmittedContent.receiptAttached());
@@ -116,8 +117,8 @@ public class ResubmitExpenseClaimInteractorTestSteps {
 	}
 
 	private ClaimContent content(Money amount, ExpenseType type) {
-		return new ClaimContent(type, amount, LocalDate.now(clock), InteractorCommonSteps.DEFAULT_DESCRIPTION,
-				DEFAULT_RECEIPT_ATTACHED);
+		return new ClaimContent(type.name(), amount.value(), LocalDate.now(clock),
+				InteractorCommonSteps.DEFAULT_DESCRIPTION, DEFAULT_RECEIPT_ATTACHED);
 	}
 
 	private ExpenseClaim registeredClaim() {
@@ -128,7 +129,7 @@ public class ResubmitExpenseClaimInteractorTestSteps {
 		resubmittedContent = content;
 		context.setClaimBefore(expenseClaimRepository.findById(claimId).orElse(null));
 		try {
-			useCase.execute(claimId, operatorId, content);
+			useCase.execute(new ResubmitExpenseClaimCommand(claimId.value(), operatorId.value(), content));
 		} catch (OperationNotAllowedException e) {
 			context.setOperationNotAllowed(e);
 		} catch (ExpenseClaimNotFoundException e) {

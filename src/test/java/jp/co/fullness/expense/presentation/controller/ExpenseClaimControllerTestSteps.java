@@ -9,8 +9,6 @@ import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -38,8 +36,8 @@ import jp.co.fullness.expense.domain.model.Money;
 import jp.co.fullness.expense.domain.repository.EmployeeRepository;
 import jp.co.fullness.expense.infrastructure.repository.EmployeeJpaRepository;
 import jp.co.fullness.expense.infrastructure.repository.ExpenseClaimJpaRepository;
+import jp.co.fullness.expense.steps.common.StepValueConverter;
 import jp.co.fullness.expense.steps.common.TestClock;
-import jp.co.fullness.expense.steps.common.ParameterTypes;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -84,9 +82,6 @@ public class ExpenseClaimControllerTestSteps {
 			"摘要", "description",
 			"領収書の有無", "receiptAttached");
 
-	private static final Pattern DATE = Pattern.compile("(\\d{4})年(\\d{1,2})月(\\d{1,2})日");
-	private static final Pattern MONEY = Pattern.compile("(-?[\\d,]+)円");
-	private static final ParameterTypes PARAMETER_TYPES = new ParameterTypes();
 	private static final JsonMapper JSON = JsonMapper.builder().build();
 
 	private final MockMvc mockMvc;
@@ -151,8 +146,12 @@ public class ExpenseClaimControllerTestSteps {
 	@前提("申請者が次の内容で申請した:")
 	public void applicantSubmittedWithContent(DataTable table) {
 		Map<String, String> values = table.asMap();
-		submitted(new ClaimContent(PARAMETER_TYPES.expenseType(values.get("種別")), money(values.get("金額")),
-				date(values.get("発生日")), values.get("摘要"), PARAMETER_TYPES.receiptAttached(values.get("領収書"))));
+		submitted(new ClaimContent(
+				StepValueConverter.expenseType(values.get("種別")),
+				StepValueConverter.money(values.get("金額")),
+				StepValueConverter.date(values.get("発生日")),
+				values.get("摘要"),
+				StepValueConverter.receiptAttached(values.get("領収書"))));
 	}
 
 	@前提("{役割}が経費申請を承認した")
@@ -172,8 +171,12 @@ public class ExpenseClaimControllerTestSteps {
 	@もし("申請者が次の内容で申請する:")
 	public void applicantSubmitsWithContent(DataTable table) {
 		Map<String, String> values = table.asMap();
-		submit(APPLICANT_ID, content(PARAMETER_TYPES.expenseType(values.get("種別")), money(values.get("金額")),
-				date(values.get("発生日")), values.get("摘要"), PARAMETER_TYPES.receiptAttached(values.get("領収書"))));
+		submit(APPLICANT_ID, content(
+				StepValueConverter.expenseType(values.get("種別")),
+				StepValueConverter.money(values.get("金額")),
+				StepValueConverter.date(values.get("発生日")),
+				values.get("摘要"),
+				StepValueConverter.receiptAttached(values.get("領収書"))));
 	}
 
 	@もし("申請者が 発生日 {日付}、金額 {金額}、領収書 {領収書} で申請する")
@@ -436,21 +439,5 @@ public class ExpenseClaimControllerTestSteps {
 
 	private static String unregisteredClaimId() {
 		return UUID.randomUUID().toString();
-	}
-
-	private static LocalDate date(String value) {
-		Matcher m = DATE.matcher(value);
-		if (!m.matches()) {
-			throw new IllegalArgumentException("日付の形式が正しくない: " + value);
-		}
-		return PARAMETER_TYPES.date(m.group(1), m.group(2), m.group(3));
-	}
-
-	private static Money money(String value) {
-		Matcher m = MONEY.matcher(value);
-		if (!m.matches()) {
-			throw new IllegalArgumentException("金額の形式が正しくない: " + value);
-		}
-		return PARAMETER_TYPES.money(m.group(1));
 	}
 }

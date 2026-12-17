@@ -7,8 +7,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import io.cucumber.java.ja.ならば;
 import io.cucumber.java.ja.もし;
@@ -21,25 +19,16 @@ import jp.co.fullness.expense.domain.model.ExpenseClaim;
 import jp.co.fullness.expense.domain.model.ExpenseClaimId;
 import jp.co.fullness.expense.domain.model.ExpenseType;
 import jp.co.fullness.expense.domain.model.Money;
-import jp.co.fullness.expense.steps.common.ParameterTypes;
-import jp.co.fullness.expense.steps.unit.UnitParameterTypes;
+import jp.co.fullness.expense.steps.common.StepValueConverter;
 
 /**
  * JpaExpenseClaimRepository の結合テストのステップ定義
  * （features/infrastructure/repository/JpaExpenseClaimRepository.feature）。
  *
  * <p>業務の規則は記述しない。リポジトリの実装の呼び出しと、結果の照合だけを行う。
- * 表の値の変換は、既存のパラメータ型のメソッドを呼び出して行う。
+ * 表の値の変換は、StepValueConverter を呼び出して行う。
  */
 public class JpaExpenseClaimRepositoryTestSteps {
-
-	/** 「2027年9月15日」の形の日付 */
-	private static final Pattern DATE = Pattern.compile("(\\d{4})年(\\d{1,2})月(\\d{1,2})日");
-	/** 「10,000円」の形の金額 */
-	private static final Pattern MONEY = Pattern.compile("(-?[\\d,]+)円");
-
-	private final ParameterTypes parameterTypes = new ParameterTypes();
-	private final UnitParameterTypes unitParameterTypes = new UnitParameterTypes();
 
 	/** テストの対象 */
 	private final JpaExpenseClaimRepository repository;
@@ -137,14 +126,14 @@ public class JpaExpenseClaimRepositoryTestSteps {
 	private ExpenseClaim newClaim(Map<String, String> items) {
 		return ExpenseClaim.restore(ExpenseClaimId.generate(),
 				new EmployeeId(items.get("申請者")),
-				expenseType(items.get("種別")),
-				money(items.get("金額")),
-				date(items.get("発生日")),
+				StepValueConverter.expenseType(items.get("種別")),
+				StepValueConverter.money(items.get("金額")),
+				StepValueConverter.date(items.get("発生日")),
 				items.get("摘要"),
-				parameterTypes.receiptAttached(items.get("領収書の有無")),
-				claimStatus(items.get("状態")),
-				parameterTypes.approvalRoute(items.get("承認ルート")),
-				unitParameterTypes.approvedRoles(items.get("承認の記録")));
+				StepValueConverter.receiptAttached(items.get("領収書の有無")),
+				StepValueConverter.claimStatus(items.get("状態")),
+				StepValueConverter.approvalRoute(items.get("承認ルート")),
+				StepValueConverter.approvedRoles(items.get("承認の記録")));
 	}
 
 	/**
@@ -152,54 +141,29 @@ public class JpaExpenseClaimRepositoryTestSteps {
 	 */
 	private ExpenseClaim change(ExpenseClaim before, Map<String, String> changes) {
 		Map<String, String> items = new HashMap<>(changes);
-		ExpenseType type = items.containsKey("種別") ? expenseType(items.get("種別")) : before.type();
-		Money amount = items.containsKey("金額") ? money(items.get("金額")) : before.amount();
-		LocalDate incurredOn = items.containsKey("発生日") ? date(items.get("発生日")) : before.incurredOn();
+		ExpenseType type = items.containsKey("種別")
+				? StepValueConverter.expenseType(items.get("種別"))
+				: before.type();
+		Money amount = items.containsKey("金額")
+				? StepValueConverter.money(items.get("金額"))
+				: before.amount();
+		LocalDate incurredOn = items.containsKey("発生日")
+				? StepValueConverter.date(items.get("発生日"))
+				: before.incurredOn();
 		String description = items.getOrDefault("摘要", before.description());
 		boolean receiptAttached = items.containsKey("領収書の有無")
-				? parameterTypes.receiptAttached(items.get("領収書の有無"))
+				? StepValueConverter.receiptAttached(items.get("領収書の有無"))
 				: before.receiptAttached();
-		ClaimStatus status = items.containsKey("状態") ? claimStatus(items.get("状態")) : before.status();
+		ClaimStatus status = items.containsKey("状態")
+				? StepValueConverter.claimStatus(items.get("状態"))
+				: before.status();
 		ApprovalRoute approvalRoute = items.containsKey("承認ルート")
-				? parameterTypes.approvalRoute(items.get("承認ルート"))
+				? StepValueConverter.approvalRoute(items.get("承認ルート"))
 				: before.approvalRoute();
 		List<ApproverRole> approvedRoles = items.containsKey("承認の記録")
-				? unitParameterTypes.approvedRoles(items.get("承認の記録"))
+				? StepValueConverter.approvedRoles(items.get("承認の記録"))
 				: before.approvedRoles();
 		return ExpenseClaim.restore(before.id(), before.applicantId(), type, amount, incurredOn, description,
 				receiptAttached, status, approvalRoute, approvedRoles);
-	}
-
-	private ExpenseType expenseType(String value) {
-		return require(parameterTypes.expenseType(value), "種別", value);
-	}
-
-	private ClaimStatus claimStatus(String value) {
-		return require(unitParameterTypes.claimStatus(value), "状態", value);
-	}
-
-	private Money money(String value) {
-		Matcher m = matchOrFail(MONEY, value, "金額");
-		return parameterTypes.money(m.group(1));
-	}
-
-	private LocalDate date(String value) {
-		Matcher m = matchOrFail(DATE, value, "発生日");
-		return parameterTypes.date(m.group(1), m.group(2), m.group(3));
-	}
-
-	private static Matcher matchOrFail(Pattern pattern, String value, String item) {
-		Matcher m = pattern.matcher(value);
-		if (!m.matches()) {
-			throw new IllegalArgumentException(item + "の形式が正しくない: " + value);
-		}
-		return m;
-	}
-
-	private static <T> T require(T value, String item, String text) {
-		if (value == null) {
-			throw new IllegalArgumentException(item + "の値が正しくない: " + text);
-		}
-		return value;
 	}
 }

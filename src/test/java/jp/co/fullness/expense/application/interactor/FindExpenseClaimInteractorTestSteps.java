@@ -12,8 +12,7 @@ import jp.co.fullness.expense.application.usecase.FindExpenseClaimUseCase;
 import jp.co.fullness.expense.domain.model.ExpenseClaim;
 import jp.co.fullness.expense.domain.model.ExpenseClaimId;
 import jp.co.fullness.expense.domain.repository.ExpenseClaimRepository;
-import jp.co.fullness.expense.steps.common.ParameterTypes;
-import jp.co.fullness.expense.steps.unit.UnitParameterTypes;
+import jp.co.fullness.expense.steps.common.StepValueConverter;
 
 /**
  * FindExpenseClaimInteractor の結合テストのステップ定義
@@ -23,9 +22,6 @@ import jp.co.fullness.expense.steps.unit.UnitParameterTypes;
  * 参照の前に、登録されている経費申請を読み直して記録する（「変わらない」の検証に使用する）。
  */
 public class FindExpenseClaimInteractorTestSteps {
-
-	private static final ParameterTypes PARAMETER_TYPES = InteractorCommonSteps.PARAMETER_TYPES;
-	private static final UnitParameterTypes UNIT_PARAMETER_TYPES = new UnitParameterTypes();
 
 	/** テストの対象 */
 	private final FindExpenseClaimUseCase useCase;
@@ -61,14 +57,14 @@ public class FindExpenseClaimInteractorTestSteps {
 		assertThat(foundClaim).isNotNull();
 		assertThat(expected.get("申請者")).isEqualTo("申請者");
 		assertThat(foundClaim.applicantId()).isEqualTo(InteractorCommonSteps.APPLICANT_ID);
-		assertThat(foundClaim.type()).isEqualTo(PARAMETER_TYPES.expenseType(expected.get("種別")));
-		assertThat(foundClaim.amount()).isEqualTo(InteractorCommonSteps.money(expected.get("金額")));
-		assertThat(foundClaim.incurredOn()).isEqualTo(InteractorCommonSteps.date(expected.get("発生日")));
+		assertThat(foundClaim.type()).isEqualTo(StepValueConverter.expenseType(expected.get("種別")));
+		assertThat(foundClaim.amount()).isEqualTo(StepValueConverter.money(expected.get("金額")));
+		assertThat(foundClaim.incurredOn()).isEqualTo(StepValueConverter.date(expected.get("発生日")));
 		assertThat(foundClaim.description()).isEqualTo(expected.get("摘要"));
-		assertThat(foundClaim.receiptAttached()).isEqualTo(PARAMETER_TYPES.receiptAttached(expected.get("領収書")));
-		assertThat(foundClaim.status()).isEqualTo(UNIT_PARAMETER_TYPES.claimStatus(expected.get("状態")));
-		assertThat(foundClaim.approvalRoute()).isEqualTo(PARAMETER_TYPES.approvalRoute(expected.get("承認ルート")));
-		assertThat(foundClaim.nextApprover()).contains(PARAMETER_TYPES.approverRole(expected.get("次の承認者")));
+		assertThat(foundClaim.receiptAttached()).isEqualTo(StepValueConverter.receiptAttached(expected.get("領収書")));
+		assertThat(foundClaim.status()).isEqualTo(StepValueConverter.claimStatus(expected.get("状態")));
+		assertThat(foundClaim.approvalRoute()).isEqualTo(StepValueConverter.approvalRoute(expected.get("承認ルート")));
+		assertThat(foundClaim.nextApprover()).contains(StepValueConverter.approverRole(expected.get("次の承認者")));
 	}
 
 	@ならば("参照した経費申請の識別子は、申請した経費申請の識別子である")

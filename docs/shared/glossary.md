@@ -90,7 +90,7 @@
 | 申請の検証 | `SubmissionPolicy` | `validate` | 引数は、金額（`Money`）、発生日（`LocalDate`）、領収書の有無（`boolean`）、申請日（`LocalDate`）。戻り値はなし。受け付けない場合は `ClaimRejectedException` を送出する。 | REQ-1-E1 から REQ-1-E4、REQ-4-E3。検証の順序はこのクラスにまとめる。 |
 | 次の承認者 | `ApprovalRoute` | `nextApprover` | 引数は、承認の記録（`List<ApproverRole>`）。戻り値は `Optional<ApproverRole>`。承認ルートのすべての役割が承認した場合は空。 | REQ-2。`ExpenseClaim.nextApprover` は、この処理に委ねる。 |
 | — | `Money` | `isGreaterThan` | 引数は、比べる金額（`Money`）。戻り値は `boolean`。 | 基準額との比較に使用する。「以下」は、この結果の否定で表す。実装のために設けた。対応する用語はない。 |
-| — | `ExpenseClaim` | `restore` | 引数は、識別子、申請者、種別、金額、発生日、摘要、領収書の有無、状態、承認ルート、承認の記録。戻り値は `ExpenseClaim`。 | `static`。保存された内容から経費申請を復元する。検証と承認ルートの決定は行わない。リポジトリの実装からだけ使用する。実装のために設けた。対応する用語はない。 |
+| — | `ExpenseClaim` | `restore` | 引数は、識別子、申請者、種別、金額、発生日、摘要、領収書の有無、状態、承認ルート、承認の記録。戻り値は `ExpenseClaim`。 | `static`。保存された内容から経費申請を復元する。検証と承認ルートの決定は行わない。リポジトリの実装と、ドメイン層の単体テストのステップ定義（前提の作成）から使用する。実装のために設けた。対応する用語はない。 |
 | — | `ExpenseClaimId` | `generate` | 戻り値は、新しい `ExpenseClaimId`。 | `static`。`UUID` を生成する。実装のために設けた。対応する用語はない。 |
 | 役割の判定 | `ApproverRoleResolver` | `resolve` | 引数は、操作する社員（`Employee`）、申請者（`Employee`）。戻り値は `Optional<ApproverRole>`。空は役割なしを表す。 | 判定の順序は、要件定義「6. 制約と前提」に従う。 |
 | — | `ExpenseClaimRepository` | `save` | 引数は、`ExpenseClaim`。 | 実装のために設けた。対応する用語はない。 |
@@ -170,90 +170,169 @@
 
 ## ステップ定義
 
-ステップ定義は、テスト側の `jp.co.fullness.expense.steps.domain` の `ExpenseClaimSteps` に配置します。申請 API に対するステップ定義は、`jp.co.fullness.expense.steps.api` の `ExpenseClaimApiSteps` に配置し、同じステップ文には同じメソッド名を使用します。
+テストの構成は、`../design/testing.md` に従います。テストの対象のクラス、.feature、テストドライバ、ステップ定義を1対1に対応させ、テストドライバとステップ定義は、テストの対象のクラスと同じパッケージ（テスト側）に配置します（D-076）。
 
 | ユビキタス言語 | Java | 備考 |
 |---|---|---|
-| — | `ApiCucumberTest` | 申請 API に対して .feature を実行する起動クラス（`jp.co.fullness.expense`）。実装のために設けた。対応する用語はない。 |
+| — | `<対象のクラス>Test` | テストドライバ（`ExpenseClaimTest` など）。対象のクラスの .feature だけを実行する。実装のために設けた。対応する用語はない。 |
+| — | `<対象のクラス>TestSteps` | ステップ定義（`ExpenseClaimTestSteps` など）。実装のために設けた。対応する用語はない。 |
+| — | `CommonSteps` | 単体テストの共通ステップ（`steps.unit`）。実装のために設けた。対応する用語はない。 |
+| — | `ScenarioContext` | 単体テストのステップ定義のクラスの間で共有する、シナリオごとの状態（`steps.unit`）。PicoContainer が注入する。実装のために設けた。対応する用語はない。 |
+| — | `InteractorCommonSteps` | インタラクターの結合テストの共通ステップ（`application.interactor`）。実装のために設けた。対応する用語はない。 |
+| — | `InteractorScenarioContext` | インタラクターの結合テストのステップ定義のクラスの間で共有する、シナリオごとの状態（`application.interactor`）。Spring のシナリオスコープとする。実装のために設けた。対応する用語はない。 |
+| — | `RepositoryTestConfiguration` | リポジトリの実装の結合テストで、JPA と H2 を起動する設定（`infrastructure.repository`）。実装のために設けた。対応する用語はない。 |
+| — | `InteractorTestConfiguration` | インタラクターの結合テストで、JPA と H2、インタラクターの実行に必要な Bean を起動する設定（`application.interactor`）。実装のために設けた。対応する用語はない。 |
+| — | `ControllerTestConfiguration` | コントローラの結合テストで、アプリケーションの全体を起動し、MockMvc を使用できるようにする設定（`presentation.controller`）。実装のために設けた。対応する用語はない。 |
+| — | `TestClock` | シナリオの中で日付を設定できる時計（`steps.common`）。日付は `setToday` で設定する。実装のために設けた。対応する用語はない。 |
+| — | `ParameterTypes` | ステップ文のパラメータ型（`steps.common`）。実装のために設けた。対応する用語はない。 |
+| — | `StepValueConverter` | ステップ文と表の値を、ドメインの値に変換する（`steps.common`）。`static` のメソッドだけを持つ。形式の誤りと不明な値は `IllegalArgumentException` とする。実装のために設けた。対応する用語はない。D-083 |
 | — | `LayerDependencyTest` | 層の依存を検証するテスト（`jp.co.fullness.expense`、ArchUnit）。規則のメソッド名は `architecture.md`「1. 層構成」に従う。実装のために設けた。対応する用語はない。 |
-| — | `CucumberSpringConfiguration` | Spring Boot を空いているポートで起動する設定（`steps.api`）。実装のために設けた。対応する用語はない。 |
-| — | `TestClock` | シナリオの中で日付を設定できる時計（`steps.api`）。日付は `setToday` で設定する。実装のために設けた。対応する用語はない。 |
+| — | `JpaExpenseClaimRepositoryExceptionTest`、`JpaEmployeeRepositoryExceptionTest`、`OperatorRoleFinderTest`、`ApiExceptionHandlerTest`、`OpenApiDocumentationTest` | JUnit のテスト。検証の内容は `testing.md`「6. JUnit のテスト」に従う。実装のために設けた。対応する用語はない。 |
 
-| 種別 | ステップ文 | メソッド名 |
-|---|---|---|
-| 前提 | 今日は {日付} である | `todayIs` |
-| 前提 | 申請者が {金額} の {種別} を申請した | `applicantSubmitted` |
-| もし | {役割}が経費申請を承認する | `approverApproves` |
-| ならば | 経費申請は承認済みになる | `claimIsApproved` |
-| ならば | 経費申請は{役割}の承認待ちになる | `claimIsPendingApprovalBy` |
-| もし | 申請者が {金額} の {種別} を申請する | `applicantSubmits` |
-| ならば | 承認ルートは {承認ルート} になる | `approvalRouteIs` |
-| 前提 | {役割}が経費申請を承認した | `approverApproved` |
-| ならば | 承認は受け付けられない | `approvalIsNotAllowed` |
-| ならば | 経費申請は{役割}の承認待ちのままである | `claimRemainsPendingApprovalBy` |
-| ならば | 経費申請は承認済みのままである | `claimRemainsApproved` |
-| もし | 申請者が 発生日 {日付}、金額 {金額}、領収書 {領収書} で申請する | `applicantSubmitsWithDetails` |
-| ならば | 申請は受け付けられる | `submissionIsAccepted` |
-| ならば | 申請は{受け付けない理由}ため受け付けられない | `submissionIsRejectedBecause` |
-| ならば | {文面}と通知される | `messageIsNotified` |
-| 前提 | {役割}が経費申請を差し戻した | `approverSentBack` |
-| もし | {役割}が経費申請を差し戻す | `approverSendsBack` |
-| ならば | 経費申請は差戻しになる | `claimIsReturned` |
-| ならば | 差戻しは受け付けられない | `sendBackIsNotAllowed` |
-| ならば | 経費申請は差戻しのままである | `claimRemainsReturned` |
-| 前提 | 申請者が {金額} の {種別} で再申請した | `applicantResubmitted` |
-| もし | 申請者が {金額} の {種別} で再申請する | `applicantResubmits` |
-| もし | 申請者でない社員が {金額} の {種別} で再申請する | `nonApplicantResubmits` |
-| ならば | 再申請は受け付けられない | `resubmissionIsNotAllowed` |
-| もし | 申請者が 発生日 {日付}、金額 {金額}、領収書 {領収書} で再申請する | `applicantResubmitsWithDetails` |
-| ならば | 再申請は受け付けられる | `resubmissionIsAccepted` |
-| ならば | 再申請は{受け付けない理由}ため受け付けられない | `resubmissionIsRejectedBecause` |
-| 前提 | 申請者が {日付} に、発生日 {日付} で申請した | `applicantSubmittedOn` |
-| 前提 | 申請者が経費申請を取り下げた | `applicantWithdrew` |
-| もし | 申請者が経費申請を取り下げる | `applicantWithdraws` |
-| もし | 申請者でない社員が経費申請を取り下げる | `nonApplicantWithdraws` |
-| ならば | 経費申請は取下げ済みになる | `claimIsWithdrawn` |
-| ならば | 取り下げは受け付けられない | `withdrawalIsNotAllowed` |
-| ならば | 経費申請は取下げ済みのままである | `claimRemainsWithdrawn` |
-| 前提 | {役割}が経費申請を精算した | `approverSettled` |
-| もし | {役割}が経費申請を精算する | `approverSettles` |
-| ならば | 経費申請は精算済みになる | `claimIsSettled` |
-| ならば | 精算は受け付けられない | `settlementIsNotAllowed` |
-| ならば | 経費申請は精算済みのままである | `claimRemainsSettled` |
-| ならば | その操作は受け付けられない | `operationIsNotAllowed` |
-| 前提 | 経理部門に {担当者} と {担当者} がいる | `accountingStaffExist` |
-| 前提 | 経理部門の {担当者} が {金額} の {種別} を申請した | `accountingStaffSubmitted` |
-| もし | 経理部門の {担当者} が経費申請を承認する | `accountingStaffApproves` |
-| もし | 経理部門の {担当者} が経費申請を差し戻す | `accountingStaffSendsBack` |
-| もし | 経理部門の {担当者} が経費申請を精算する | `accountingStaffSettles` |
-| もし | 申請者が経費申請を承認する | `applicantApproves` |
-| もし | 役割のない社員が経費申請を承認する | `employeeWithoutRoleApproves` |
-| もし | 申請者が経費申請を差し戻す | `applicantSendsBack` |
-| もし | 役割のない社員が経費申請を差し戻す | `employeeWithoutRoleSendsBack` |
-| もし | 申請者が経費申請を精算する | `applicantSettles` |
-| もし | 申請者が {入力項目} を入力せずに申請する | `applicantSubmitsWithout` |
-| もし | 申請者が 摘要 を空にして申請する | `applicantSubmitsWithEmptyDescription` |
-| もし | 申請者が 種別 に {word} を指定して申請する | `applicantSubmitsWithUndefinedType` |
-| もし | 申請者が 金額 {金額}、摘要 を空にして申請する | `applicantSubmitsWithAmountAndEmptyDescription` |
-| ならば | 申請は入力の形式の誤りのため受け付けられない | `submissionIsRejectedForInvalidInput` |
-| もし | 申請者が {入力項目} を入力せずに再申請する | `applicantResubmitsWithout` |
-| ならば | 再申請は入力の形式の誤りのため受け付けられない | `resubmissionIsRejectedForInvalidInput` |
-| 前提 | 申請者が次の内容で申請した: | `applicantSubmittedWithContent` |
-| もし | 経費申請を参照する | `findsClaim` |
-| ならば | 次の内容が表示される: | `claimIsDisplayed` |
-| ならば | 申請の際に通知された識別子が表示される | `identifierIsDisplayed` |
-| もし | 登録されていない経費申請を参照する | `findsUnregisteredClaim` |
-| ならば | 経費申請が存在しないことが通知される | `claimNotFoundIsNotified` |
+ステップ文とメソッド名の対応は、次のとおりです。同じステップ文には、定義するクラスが異なっても、同じメソッド名を使用します。
 
-「再申請は受け付けられる」は、受け付けられたことに加えて、経費申請が上長の承認待ちであることを照合します。「再申請は{受け付けない理由}ため受け付けられない」は、受け付けない理由に加えて、経費申請が差戻しのままであることを照合します。シナリオアウトラインの行ごとに、続く「かつ」のステップを変えられないためです。
+| 種別 | ステップ文 | メソッド名 | 定義するクラス |
+|---|---|---|---|
+| ならば | 申請は受け付けられる | `submissionIsAccepted` | `CommonSteps`、`SubmitExpenseClaimInteractorTestSteps` |
+| ならば | 申請は{受け付けない理由}ため受け付けられない | `submissionIsRejectedBecause` | `CommonSteps`、`SubmitExpenseClaimInteractorTestSteps` |
+| ならば | 承認ルートは {承認ルート} になる | `approvalRouteIs` | `CommonSteps` |
+| 前提 | 承認ルートが {承認ルート} の経費申請がある | `claimWithApprovalRouteExists` | `ExpenseClaimTestSteps` |
+| 前提 | 状態が {状態} の経費申請がある | `claimWithStatusExists` | `ExpenseClaimTestSteps` |
+| 前提 | 承認の記録は {承認の記録} である | `approvedRolesAre` | `ExpenseClaimTestSteps` |
+| 前提 | 経費申請の状態は {状態} である | `claimStatusIs` | `ExpenseClaimTestSteps` |
+| 前提 | 経費申請の内容は {金額} の {種別} である | `claimContentIs` | `ExpenseClaimTestSteps` |
+| 前提 | 承認ルートの決定の結果は {承認ルート} である | `decidedApprovalRouteIs` | `ExpenseClaimTestSteps` |
+| 前提 | 申請の検証は{受け付けない理由}ため受け付けない | `submissionPolicyRejectsBecause` | `ExpenseClaimTestSteps` |
+| 前提 | 申請者が {金額} の {種別} で再申請した | `applicantResubmitted` | `ExpenseClaimTestSteps` |
+| 前提 | {役割}が経費申請を差し戻した | `approverSentBack` | `ExpenseClaimTestSteps`、`InteractorCommonSteps`、`ExpenseClaimControllerTestSteps` |
+| もし | 申請者が {金額} の {種別} を申請する | `applicantSubmits` | `ExpenseClaimTestSteps`、`SubmitExpenseClaimInteractorTestSteps` |
+| もし | {役割}が経費申請を承認する | `approverApproves` | `ExpenseClaimTestSteps`、`ApproveExpenseClaimInteractorTestSteps`、`ExpenseClaimControllerTestSteps` |
+| もし | {役割}が経費申請を差し戻す | `approverSendsBack` | `ExpenseClaimTestSteps`、`SendBackExpenseClaimInteractorTestSteps`、`ExpenseClaimControllerTestSteps` |
+| もし | 申請者が {金額} の {種別} で再申請する | `applicantResubmits` | `ExpenseClaimTestSteps`、`ResubmitExpenseClaimInteractorTestSteps`、`ExpenseClaimControllerTestSteps` |
+| もし | 申請者でない社員が {金額} の {種別} で再申請する | `nonApplicantResubmits` | `ExpenseClaimTestSteps`、`ResubmitExpenseClaimInteractorTestSteps`、`ExpenseClaimControllerTestSteps` |
+| もし | 申請者が経費申請を取り下げる | `applicantWithdraws` | `ExpenseClaimTestSteps`、`WithdrawExpenseClaimInteractorTestSteps`、`ExpenseClaimControllerTestSteps` |
+| もし | 申請者でない社員が経費申請を取り下げる | `nonApplicantWithdraws` | `ExpenseClaimTestSteps`、`WithdrawExpenseClaimInteractorTestSteps`、`ExpenseClaimControllerTestSteps` |
+| もし | {役割}が経費申請を精算する | `approverSettles` | `ExpenseClaimTestSteps`、`SettleExpenseClaimInteractorTestSteps`、`ExpenseClaimControllerTestSteps` |
+| ならば | 経費申請は{役割}の承認待ちになる | `claimIsPendingApprovalBy` | `ExpenseClaimTestSteps` |
+| ならば | 経費申請は{役割}の承認待ちのままである | `claimRemainsPendingApprovalBy` | `ExpenseClaimTestSteps` |
+| ならば | 経費申請は{状態}になる | `claimBecomes` | `ExpenseClaimTestSteps` |
+| ならば | 経費申請は{状態}のままである | `claimRemains` | `ExpenseClaimTestSteps` |
+| ならば | 承認の記録は {承認の記録} になる | `approvedRolesBecome` | `ExpenseClaimTestSteps` |
+| ならば | 承認の記録は {承認の記録} のままである | `approvedRolesRemain` | `ExpenseClaimTestSteps` |
+| ならば | 経費申請の内容は {金額} の {種別} になる | `claimContentBecomes` | `ExpenseClaimTestSteps` |
+| ならば | 経費申請の内容は {金額} の {種別} のままである | `claimContentRemains` | `ExpenseClaimTestSteps` |
+| ならば | 承認は受け付けられない | `approvalIsNotAllowed` | `ExpenseClaimTestSteps`、`ApproveExpenseClaimInteractorTestSteps` |
+| ならば | 差戻しは受け付けられない | `sendBackIsNotAllowed` | `ExpenseClaimTestSteps`、`SendBackExpenseClaimInteractorTestSteps` |
+| ならば | 再申請は受け付けられない | `resubmissionIsNotAllowed` | `ExpenseClaimTestSteps`、`ResubmitExpenseClaimInteractorTestSteps` |
+| ならば | 取り下げは受け付けられない | `withdrawalIsNotAllowed` | `ExpenseClaimTestSteps`、`WithdrawExpenseClaimInteractorTestSteps` |
+| ならば | 精算は受け付けられない | `settlementIsNotAllowed` | `ExpenseClaimTestSteps`、`SettleExpenseClaimInteractorTestSteps` |
+| ならば | 再申請は{受け付けない理由}ため受け付けられない | `resubmissionIsRejectedBecause` | `ExpenseClaimTestSteps`、`ResubmitExpenseClaimInteractorTestSteps` |
+| 前提 | 承認ルートは {承認ルート} である | `approvalRouteIsGiven` | `ApprovalRouteTestSteps` |
+| もし | 承認の記録が {承認の記録} のときの、次の承認者を求める | `findsNextApprover` | `ApprovalRouteTestSteps` |
+| ならば | 次の承認者は{役割}になる | `nextApproverIs` | `ApprovalRouteTestSteps` |
+| ならば | 次の承認者はいない | `noNextApprover` | `ApprovalRouteTestSteps` |
+| もし | 受け付けない理由 {受け付けない理由} の文面を求める | `findsMessage` | `RejectionReasonTestSteps` |
+| ならば | 文面は {文面} になる | `messageIs` | `RejectionReasonTestSteps` |
+| もし | {金額} の {種別} の承認ルートを決定する | `decidesApprovalRoute` | `ApprovalRoutePolicyTestSteps` |
+| 前提 | 申請日は {日付} である | `submissionDateIs` | `SubmissionPolicyTestSteps` |
+| もし | 発生日 {日付}、金額 {金額}、領収書 {領収書} の申請を検証する | `validatesSubmission` | `SubmissionPolicyTestSteps` |
+| 前提 | 申請者には、上長と部門長がいる | `applicantHasSupervisorAndDepartmentHead` | `ApproverRoleResolverTestSteps` |
+| 前提 | 申請者は経理部門の担当者である | `applicantIsAccountingStaff` | `ApproverRoleResolverTestSteps` |
+| 前提 | 操作する社員は申請者の上長である | `operatorIsSupervisorOfApplicant` | `ApproverRoleResolverTestSteps` |
+| 前提 | 操作する社員は申請者の部門長である | `operatorIsDepartmentHeadOfApplicant` | `ApproverRoleResolverTestSteps` |
+| 前提 | 操作する社員は経理部門の担当者である | `operatorIsAccountingStaff` | `ApproverRoleResolverTestSteps` |
+| 前提 | 操作する社員は申請者本人である | `operatorIsApplicant` | `ApproverRoleResolverTestSteps` |
+| 前提 | 操作する社員は、申請者の上長、部門長、経理部門の担当者のいずれでもない | `operatorIsOtherEmployee` | `ApproverRoleResolverTestSteps` |
+| もし | 役割を判定する | `resolvesRole` | `ApproverRoleResolverTestSteps` |
+| ならば | 役割は{役割}になる | `roleIs` | `ApproverRoleResolverTestSteps` |
+| ならば | 役割なしになる | `roleIsNone` | `ApproverRoleResolverTestSteps` |
+| 前提 | 次の経費申請を保存した | `claimWasSaved` | `JpaExpenseClaimRepositoryTestSteps` |
+| もし | 次の経費申請を保存する | `savesClaim` | `JpaExpenseClaimRepositoryTestSteps` |
+| もし | 保存した経費申請を、次の内容に変更して保存する | `savesChangedClaim` | `JpaExpenseClaimRepositoryTestSteps` |
+| もし | 保存した経費申請の識別子で、経費申請を取得する | `findsSavedClaim` | `JpaExpenseClaimRepositoryTestSteps` |
+| もし | 最初に保存した経費申請の識別子で、経費申請を取得する | `findsFirstSavedClaim` | `JpaExpenseClaimRepositoryTestSteps` |
+| もし | 保存していない識別子で、経費申請を取得する | `findsUnsavedClaim` | `JpaExpenseClaimRepositoryTestSteps` |
+| ならば | 取得した経費申請は、保存した経費申請と同じ内容である | `retrievedClaimIsSameAsSaved` | `JpaExpenseClaimRepositoryTestSteps` |
+| ならば | 取得した経費申請は、変更後の経費申請と同じ内容である | `retrievedClaimIsSameAsChanged` | `JpaExpenseClaimRepositoryTestSteps` |
+| ならば | 取得した経費申請は、最初に保存した経費申請と同じ内容である | `retrievedClaimIsSameAsFirstSaved` | `JpaExpenseClaimRepositoryTestSteps` |
+| ならば | 経費申請は取得できない | `claimIsNotFound` | `JpaExpenseClaimRepositoryTestSteps` |
+| 前提 | 次の社員を保存した | `employeeWasSaved` | `JpaEmployeeRepositoryTestSteps` |
+| もし | 次の社員を保存する | `savesEmployee` | `JpaEmployeeRepositoryTestSteps` |
+| もし | 保存した社員を、次の内容に変更して保存する | `savesChangedEmployee` | `JpaEmployeeRepositoryTestSteps` |
+| もし | 保存した社員の識別子で、社員を取得する | `findsSavedEmployee` | `JpaEmployeeRepositoryTestSteps` |
+| もし | 最初に保存した社員の識別子で、社員を取得する | `findsFirstSavedEmployee` | `JpaEmployeeRepositoryTestSteps` |
+| もし | 保存していない識別子で、社員を取得する | `findsUnsavedEmployee` | `JpaEmployeeRepositoryTestSteps` |
+| ならば | 取得した社員は、保存した社員と同じ内容である | `retrievedEmployeeIsSameAsSaved` | `JpaEmployeeRepositoryTestSteps` |
+| ならば | 取得した社員は、変更後の社員と同じ内容である | `retrievedEmployeeIsSameAsChanged` | `JpaEmployeeRepositoryTestSteps` |
+| ならば | 取得した社員は、最初に保存した社員と同じ内容である | `retrievedEmployeeIsSameAsFirstSaved` | `JpaEmployeeRepositoryTestSteps` |
+| ならば | 社員は取得できない | `employeeIsNotFound` | `JpaEmployeeRepositoryTestSteps` |
+| 前提 | 今日は {日付} である | `todayIs` | `InteractorCommonSteps`、`ExpenseClaimControllerTestSteps` |
+| 前提 | 申請者と、申請者の上長、部門長、経理部門の担当者が登録されている | `employeesAreRegistered` | `InteractorCommonSteps`、`ExpenseClaimControllerTestSteps` |
+| 前提 | 申請者が {金額} の {種別} を申請した | `applicantSubmitted` | `InteractorCommonSteps`、`ExpenseClaimControllerTestSteps` |
+| 前提 | 申請者が {日付} に、発生日 {日付} で申請した | `applicantSubmittedOn` | `InteractorCommonSteps` |
+| 前提 | 申請者が次の内容で申請した: | `applicantSubmittedWithContent` | `InteractorCommonSteps`、`ExpenseClaimControllerTestSteps` |
+| 前提 | {役割}が経費申請を承認した | `approverApproved` | `InteractorCommonSteps`、`ExpenseClaimControllerTestSteps` |
+| ならば | その操作は受け付けられない | `operationIsNotAllowed` | `InteractorCommonSteps` |
+| ならば | 登録されている経費申請は{役割}の承認待ちである | `registeredClaimIsPendingApprovalBy` | `InteractorCommonSteps` |
+| ならば | 登録されている経費申請は承認済みである | `registeredClaimIsApproved` | `InteractorCommonSteps` |
+| ならば | 登録されている経費申請は差戻しである | `registeredClaimIsReturned` | `InteractorCommonSteps` |
+| ならば | 登録されている経費申請は取下げ済みである | `registeredClaimIsWithdrawn` | `InteractorCommonSteps` |
+| ならば | 登録されている経費申請は精算済みである | `registeredClaimIsSettled` | `InteractorCommonSteps` |
+| ならば | 登録されている経費申請の承認の記録に、{役割}の承認が加わる | `approvalIsRecordedFor` | `InteractorCommonSteps` |
+| ならば | 登録されている経費申請は変わらない | `registeredClaimIsUnchanged` | `InteractorCommonSteps` |
+| ならば | 経費申請が存在しないことが通知される | `claimNotFoundIsNotified` | `InteractorCommonSteps` |
+| ならば | 登録されている経費申請の承認ルートは {承認ルート} である | `registeredClaimApprovalRouteIs` | `InteractorCommonSteps` |
+| もし | 申請者が 発生日 {日付}、金額 {金額}、領収書 {領収書} で申請する | `applicantSubmitsWithDetails` | `SubmitExpenseClaimInteractorTestSteps`、`ExpenseClaimControllerTestSteps` |
+| もし | 登録されていない社員が {金額} の {種別} を申請する | `unregisteredEmployeeSubmits` | `SubmitExpenseClaimInteractorTestSteps`、`ExpenseClaimControllerTestSteps` |
+| ならば | 登録されている経費申請の申請者と内容は、申請したとおりである | `registeredClaimMatchesSubmission` | `SubmitExpenseClaimInteractorTestSteps` |
+| ならば | 経費申請は登録されない | `claimIsNotRegistered` | `SubmitExpenseClaimInteractorTestSteps` |
+| もし | 申請者が経費申請を承認する | `applicantApproves` | `ApproveExpenseClaimInteractorTestSteps` |
+| もし | 登録されていない社員が経費申請を承認する | `unregisteredEmployeeApproves` | `ApproveExpenseClaimInteractorTestSteps` |
+| もし | 上長が登録されていない経費申請を承認する | `approvesUnregisteredClaim` | `ApproveExpenseClaimInteractorTestSteps`、`ExpenseClaimControllerTestSteps` |
+| ならば | 承認は受け付けられる | `approvalIsAccepted` | `ApproveExpenseClaimInteractorTestSteps` |
+| もし | 申請者が経費申請を差し戻す | `applicantSendsBack` | `SendBackExpenseClaimInteractorTestSteps`、`ExpenseClaimControllerTestSteps` |
+| もし | 登録されていない社員が経費申請を差し戻す | `unregisteredEmployeeSendsBack` | `SendBackExpenseClaimInteractorTestSteps` |
+| もし | 上長が登録されていない経費申請を差し戻す | `sendsBackUnregisteredClaim` | `SendBackExpenseClaimInteractorTestSteps`、`ExpenseClaimControllerTestSteps` |
+| ならば | 差戻しは受け付けられる | `sendBackIsAccepted` | `SendBackExpenseClaimInteractorTestSteps` |
+| もし | 申請者が 発生日 {日付}、金額 {金額}、領収書 {領収書} で再申請する | `applicantResubmitsWithDetails` | `ResubmitExpenseClaimInteractorTestSteps`、`ExpenseClaimControllerTestSteps` |
+| もし | 登録されていない社員が {金額} の {種別} で再申請する | `unregisteredEmployeeResubmits` | `ResubmitExpenseClaimInteractorTestSteps` |
+| もし | 申請者が登録されていない経費申請を再申請する | `resubmitsUnregisteredClaim` | `ResubmitExpenseClaimInteractorTestSteps`、`ExpenseClaimControllerTestSteps` |
+| ならば | 再申請は受け付けられる | `resubmissionIsAccepted` | `ResubmitExpenseClaimInteractorTestSteps` |
+| ならば | 登録されている経費申請の内容は、再申請したとおりである | `registeredClaimMatchesResubmission` | `ResubmitExpenseClaimInteractorTestSteps` |
+| ならば | 登録されている経費申請の承認の記録はない | `registeredClaimHasNoApprovals` | `ResubmitExpenseClaimInteractorTestSteps` |
+| もし | 経費申請を参照する | `findsClaim` | `FindExpenseClaimInteractorTestSteps`、`ExpenseClaimControllerTestSteps` |
+| もし | 登録されていない経費申請を参照する | `findsUnregisteredClaim` | `FindExpenseClaimInteractorTestSteps`、`ExpenseClaimControllerTestSteps` |
+| ならば | 参照した経費申請は、次の内容である: | `foundClaimIs` | `FindExpenseClaimInteractorTestSteps` |
+| ならば | 参照した経費申請の識別子は、申請した経費申請の識別子である | `foundClaimIdIsSubmittedId` | `FindExpenseClaimInteractorTestSteps` |
+| もし | 登録されていない社員が経費申請を取り下げる | `unregisteredEmployeeWithdraws` | `WithdrawExpenseClaimInteractorTestSteps` |
+| もし | 申請者が登録されていない経費申請を取り下げる | `withdrawsUnregisteredClaim` | `WithdrawExpenseClaimInteractorTestSteps`、`ExpenseClaimControllerTestSteps` |
+| ならば | 取り下げは受け付けられる | `withdrawalIsAccepted` | `WithdrawExpenseClaimInteractorTestSteps` |
+| もし | 申請者が経費申請を精算する | `applicantSettles` | `SettleExpenseClaimInteractorTestSteps` |
+| もし | 登録されていない社員が経費申請を精算する | `unregisteredEmployeeSettles` | `SettleExpenseClaimInteractorTestSteps` |
+| もし | 経理が登録されていない経費申請を精算する | `settlesUnregisteredClaim` | `SettleExpenseClaimInteractorTestSteps`、`ExpenseClaimControllerTestSteps` |
+| ならば | 精算は受け付けられる | `settlementIsAccepted` | `SettleExpenseClaimInteractorTestSteps` |
+| もし | 申請者が次の内容で申請する: | `applicantSubmitsWithContent` | `ExpenseClaimControllerTestSteps` |
+| もし | 申請者が {入力項目} を入力せずに申請する | `applicantSubmitsWithout` | `ExpenseClaimControllerTestSteps` |
+| もし | 申請者が 摘要 を空にして申請する | `applicantSubmitsWithEmptyDescription` | `ExpenseClaimControllerTestSteps` |
+| もし | 申請者が 種別 に {word} を指定して申請する | `applicantSubmitsWithUndefinedType` | `ExpenseClaimControllerTestSteps` |
+| もし | 申請者が 金額 {金額}、摘要 を空にして申請する | `applicantSubmitsWithAmountAndEmptyDescription` | `ExpenseClaimControllerTestSteps` |
+| もし | 操作する社員を指定せずに {金額} の {種別} を申請する | `submitsWithoutEmployee` | `ExpenseClaimControllerTestSteps` |
+| もし | 申請者が {入力項目} を入力せずに再申請する | `applicantResubmitsWithout` | `ExpenseClaimControllerTestSteps` |
+| もし | 形式の誤った識別子で経費申請を参照する | `findsClaimWithMalformedId` | `ExpenseClaimControllerTestSteps` |
+| ならば | 応答の状態コードは {int} である | `responseStatusIs` | `ExpenseClaimControllerTestSteps` |
+| ならば | 応答の Location は、応答の本文の経費申請を指す | `locationPointsToClaim` | `ExpenseClaimControllerTestSteps` |
+| ならば | 応答の本文は、次の内容である: | `responseBodyIs` | `ExpenseClaimControllerTestSteps` |
+| ならば | 応答の本文の id は、前提で申請した経費申請の識別子である | `responseIdIsSubmittedClaimId` | `ExpenseClaimControllerTestSteps` |
+| ならば | 応答の本文は、状態コード {int} の Problem Details である | `responseIsProblemDetails` | `ExpenseClaimControllerTestSteps` |
+| ならば | 応答の本文に {word} の項目はない | `responseBodyHasNo` | `ExpenseClaimControllerTestSteps` |
 
-「経理部門に {担当者} と {担当者} がいる」から「経費申請が存在しないことが通知される」までのステップは、社員の区別または申請 API が必要なため、`@api` のシナリオだけで使用し、申請 API に対するステップ定義（`ExpenseClaimApiSteps`）だけに実装します。「申請は入力の形式の誤りのため受け付けられない」は、経費申請が登録されていないことも照合します（D-067）。
+「その操作は受け付けられない」は、操作の種類によらず、操作を受け付けない例外（`OperationNotAllowedException`）が保持されていることだけを照合します。
 
-「その操作は受け付けられない」は、操作の種類によらず、操作を受け付けない例外（`OperationNotAllowedException`）が保持されていることだけを照合します。「もし <操作>」の行ごとに操作が変わるシナリオアウトラインで使用します。
+「登録されている経費申請は変わらない」は、操作の前にリポジトリから読み直した経費申請と、すべての項目が同じであることを照合します。
 
 ### パラメータ型
 
-パラメータ型は、テスト側の `jp.co.fullness.expense.steps.common` の `ParameterTypes` に配置します。ドメイン層と申請 API のステップ定義で共通に使用します。種別、役割、受け付けない理由の日本語の名称は、「列挙の値」の表に従って変換します。
+パラメータ型は、テスト側の `jp.co.fullness.expense.steps.common` の `ParameterTypes` に配置します。単体テストと結合テストのステップ定義で共通に使用します。変換は、同じパッケージの `StepValueConverter` が行います。表の値も、`StepValueConverter` で変換します。種別、役割、状態、受け付けない理由の日本語の名称は、「列挙の値」の表に従って変換します。
 
 | パラメータ型 | 受け付ける文字列 | 変換後の型 | メソッド名 |
 |---|---|---|---|
@@ -262,8 +341,9 @@
 | {種別} | 交通費、会議費、備品、交際費 | `ExpenseType` | `expenseType` |
 | {役割} | 上長、部門長、経理 | `ApproverRole` | `approverRole` |
 | {承認ルート} | 役割（上長、部門長、経理）を承認の順序に並べ、読点「、」で区切ったもの。例：「上長、部門長、経理」 | `ApprovalRoute` | `approvalRoute` |
+| {承認の記録} | 「なし」、または役割を承認の順序に並べ、読点「、」で区切ったもの。例：「上長、部門長」 | `List<ApproverRole>` | `approvedRoles` |
+| {状態} | 承認待ち、差戻し、承認済み、精算済み、取下げ済み | `ClaimStatus` | `claimStatus` |
 | {領収書} | あり、なし | `boolean` | `receiptAttached` |
 | {受け付けない理由} | 金額が下限に満たない、発生日が未来の日付である、申請期限を過ぎている、領収書が添付されていない | `RejectionReason` | `rejectionReason` |
 | {文面} | 「」で囲んだ文字列。例：「金額は1円以上で入力してください。」 | `String`（「」の中だけ） | `message` |
-| {担当者} | 「担当者」に英大文字1字を続けたもの。例：「担当者A」 | `String` | `accountingStaff` |
 | {入力項目} | 種別、金額、発生日、摘要、領収書の有無 | `String` | `inputItem` |

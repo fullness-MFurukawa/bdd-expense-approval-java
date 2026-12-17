@@ -14,12 +14,13 @@
 | `docs/design/application.md` | アプリケーション層の設計 |
 | `docs/design/infrastructure.md` | インフラストラクチャ層の設計（永続化） |
 | `docs/design/presentation.md` | プレゼンテーション層の設計（申請 API） |
+| `docs/design/testing.md` | テストの設計（テストの構成、層ごとのテストの水準、シナリオの書式） |
 | `docs/design/decisions.md` | 設計判断の記録 |
 | `docs/design/images/` | アーキテクチャ図、クラス図などの画像 |
 | `docs/shared/ubiquitous-language.md` | ユビキタス言語（業務担当者と開発者が共有する用語と、その意味） |
 | `docs/shared/glossary.md` | 対訳表（要件定義の用語と、設計の実装名を対応づける） |
 | `docs/work/tasks.md` | 実装タスク |
-| `features/` | .feature |
+| `features/` | .feature（`src/main` のパッケージに揃えた層ごとのフォルダに配置する） |
 | `CLAUDE.md` | 規約ファイル |
 | `build.gradle`、`src/` | Spring Boot のプロジェクト（Java + Cucumber-JVM） |
 
@@ -35,7 +36,7 @@ Java 21 が必要です。コマンドは、プロジェクトの直下で実行
 
 ### テストを実行する
 
-すべてのテスト（ドメイン層に対するシナリオ、申請 API に対するシナリオ、層の依存の検証）を実行します。
+すべてのテスト（ドメイン層の単体テスト、リポジトリの実装、インタラクター、コントローラの結合テストのシナリオと、JUnit のテスト）を実行します。
 
 ```bash
 ./gradlew cleanTest test
@@ -43,14 +44,17 @@ Java 21 が必要です。コマンドは、プロジェクトの直下で実行
 
 `cleanTest` は、前回の結果を消して、テストを必ず実行し直すために指定します。結果は `build/reports/tests/test/index.html` で確認できます。
 
-一部だけを実行する場合は、起動クラスを `--tests` で指定します。
+テストドライバは、テストの対象のクラスと同じパッケージに、`<対象のクラス>Test` の名前で置いています（`docs/design/testing.md`）。一部だけを実行する場合は、テストドライバまたはパッケージを `--tests` で指定します。
 
 ```bash
-# ドメイン層に対するシナリオだけ（@api のシナリオを除く）
-./gradlew cleanTest test --tests jp.co.fullness.expense.DomainCucumberTest
+# 1つのクラスのシナリオだけ（ExpenseClaim の単体テスト）
+./gradlew cleanTest test --tests jp.co.fullness.expense.domain.model.ExpenseClaimTest
 
-# 申請 API に対するシナリオだけ（すべてのシナリオ）
-./gradlew cleanTest test --tests jp.co.fullness.expense.ApiCucumberTest
+# ドメイン層の単体テストだけ
+./gradlew cleanTest test --tests "jp.co.fullness.expense.domain.*"
+
+# インタラクターのテストだけ（結合テストのシナリオと、OperatorRoleFinderTest）
+./gradlew cleanTest test --tests "jp.co.fullness.expense.application.interactor.*"
 
 # 層の依存の検証だけ
 ./gradlew cleanTest test --tests jp.co.fullness.expense.LayerDependencyTest
@@ -58,7 +62,7 @@ Java 21 が必要です。コマンドは、プロジェクトの直下で実行
 
 `--tests` には、クラスの完全修飾名（`jp.co.fullness.expense.LayerDependencyTest`）か、単純名（`LayerDependencyTest`）を指定します。パッケージの前方一致（`jp.co.fullness.expense.infrastructure.*`）も使用できます。
 
-`*` で始まる指定（`"*LayerDependencyTest"` など）は使用しないでください。指定したテストは成功しますが、指定に一致しない Cucumber の起動クラス（`DomainCucumberTest`、`ApiCucumberTest`）が、`initializationError`（`NoTestsDiscoveredException`）で失敗します。`*` で始まる指定では、Gradle がクラスの段階で起動クラスを除けず、シナリオだけを取り除くため、起動クラスのシナリオが0件になるからです。起動クラスは、シナリオが0件の場合に失敗する設定のままとしています（D-073）。
+`*` で始まる指定（`"*LayerDependencyTest"` など）は使用しないでください。指定したテストは成功しますが、指定に一致しない Cucumber のテストドライバ（`ExpenseClaimTest`、`SubmitExpenseClaimInteractorTest` など）が、`initializationError`（`NoTestsDiscoveredException`）で失敗します。`*` で始まる指定では、Gradle がクラスの段階でテストドライバを除けず、シナリオだけを取り除くため、テストドライバのシナリオが0件になるからです。テストドライバは、シナリオが0件の場合に失敗する設定のままとしています（D-073）。
 
 ### アプリケーションを起動する
 

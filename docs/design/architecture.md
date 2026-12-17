@@ -1,6 +1,6 @@
 # アーキテクチャ
 
-層構成と依存の向き、パッケージ構成、同じ .feature を実行する対象を記述します。設計の判断は開発者が行い、AI はこの文書に従います。判断の理由は `decisions.md` に記録します。
+層構成と依存の向き、パッケージ構成を記述します。テストの構成は `testing.md` に記述します。設計の判断は開発者が行い、AI はこの文書に従います。判断の理由は `decisions.md` に記録します。
 
 ## 1. 層構成
 
@@ -81,32 +81,4 @@ jp.co.fullness.expense
     └── exception             システムの内部のエラーを表す例外
 ```
 
-テスト側のパッケージ構成は、次のとおりです。
-
-```
-jp.co.fullness.expense
-├── DomainCucumberTest        ドメイン層に対して .feature を実行する起動クラス（@api のシナリオを除く）
-├── ApiCucumberTest           申請 API に対して .feature を実行する起動クラス
-├── LayerDependencyTest       層の依存を検証するテスト（ArchUnit）
-├── application.interactor    OperatorRoleFinderTest（D-072）
-├── infrastructure.repository JpaExpenseClaimRepositoryTest、JpaEmployeeRepositoryTest（D-072）
-├── presentation.handler      ApiExceptionHandlerTest（D-072）
-├── presentation.controller   OpenApiDocumentationTest（D-074）
-└── steps
-    ├── common                ドメイン層と申請 API のステップ定義で共通に使用するパラメータ型
-    ├── domain                ドメイン層に対するステップ定義（段階3から段階5）
-    └── api                   申請 API に対するステップ定義（段階6）
-```
-
-## 3. 同じ .feature を実行する対象
-
-| 実行の対象 | ステップ定義 | 追加する段階 |
-|---|---|---|
-| ドメイン層 | Java（Cucumber-JVM） | 段階3 |
-| 申請 API | Java（Cucumber-JVM） | 段階6 |
-| 申請画面 | TypeScript（Cucumber.js + Playwright） | 段階7 |
-
-申請 API に対しては、ステップ定義の側で Spring Boot のアプリケーションを空いているポートで起動し、実際に HTTP で要求を送信します。起動には `cucumber-spring` を使用します。
-
-社員の区別が必要なシナリオには `@api` のタグを付け、申請 API に対してだけ実行します。`DomainCucumberTest` は、`@api` のタグが付いたシナリオを除外します。
-
+テスト側のパッケージ構成は、`src/main` のパッケージに揃えます。詳細は `testing.md`「1. テストの構成」に記述します（D-076）。

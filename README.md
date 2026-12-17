@@ -30,7 +30,7 @@
 
 ![アーキテクチャ図](docs/design/images/architecture.png)
 
-アーキテクチャ図には、未実装の要素（アプリケーション層とプレゼンテーション層の Adapter、アプリケーション層の Command と Result）も含まれています（`docs/design/architecture.md`）。以下の表には、実装済みの要素だけを示します。
+アーキテクチャ図には、未実装の要素（プレゼンテーション層の Adapter）も含まれています（`docs/design/architecture.md`）。以下の表には、実装済みの要素だけを示します。
 
 ### 設計原則
 
@@ -48,12 +48,13 @@
 
 | 項目 | 適用している箇所 | 内容 | 設計判断 |
 |---|---|---|---|
-| クリーンアーキテクチャの層構成 | `domain`、`application`、`infrastructure`、`presentation` | 依存の向きを内側（ドメイン層）に向ける。ドメイン層は、Java の標準ライブラリとドメイン層自身だけに依存し、Spring と JPA に依存しない。プレゼンテーション層は、応答の本文を作成するために、ドメイン層の経費申請と値オブジェクトを参照する。 | D-055、D-059、D-068 |
+| クリーンアーキテクチャの層構成 | `domain`、`application`、`infrastructure`、`presentation` | 依存の向きを内側（ドメイン層）に向ける。ドメイン層は、Java の標準ライブラリとドメイン層自身だけに依存し、Spring と JPA に依存しない。プレゼンテーション層は、要求と応答の本文で、ドメイン層の列挙（種別、状態、役割）を参照する。 | D-055、D-059、D-068 |
 | ユースケースとインタラクター | `application.usecase`、`application.interactor` | 『Clean Architecture』の用語に揃え、ユースケースのインターフェイスと、その実装であるインタラクターに分ける。 | D-069、D-070 |
+| Command と Result | `application.command`、`application.result` | ユースケースは、入力（Command）を受け取り、出力（Result）を返す。項目は標準の型とし、ドメイン層の型を使用しない。 | D-095 |
 | フレームワークからの独立 | `domain.service` の `@DomainService`、`domain.factory` の `@DomainFactory`、`config` の `DomainServiceConfiguration`、`DomainFactoryConfiguration` | ドメイン層で定義した、Spring に依存しないアノテーションを付け、Spring への登録はドメイン層の外の設定で行う。 | D-045、D-094 |
 | | `shared.exception` の `InternalException` | データベースへのアクセスの例外を、フレームワークに依存しない例外に変換する。上位の層は、Spring や JPA の例外の型に依存しない。 | D-072、D-075 |
 | 層に属さない共通のパッケージ | `shared` | 複数の層で使用するクラスを置く。Java の標準ライブラリと `shared` 自身だけに依存する。ドメイン層は `shared` を参照しない。 | D-075、D-093 |
-| Adapter | `shared.adapter`（インターフェイス）、`infrastructure.adapter`（実装） | 層をまたぐモデルの変換を担当する。各層の Adapter は、その層の `adapter` パッケージに置く。 | D-093 |
+| Adapter | `shared.adapter`（インターフェイス）、`application.adapter`、`infrastructure.adapter`（実装） | 層をまたぐモデルの変換を担当する。各層の Adapter は、その層の `adapter` パッケージに置く。 | D-093、D-095 |
 
 このプロジェクトの Adapter は、「モデルの変換を担当するクラス」を指します。インターフェイスの合わないクラスを既存のインターフェイスに合わせる、GoF の Adapter パターンとは異なります。
 

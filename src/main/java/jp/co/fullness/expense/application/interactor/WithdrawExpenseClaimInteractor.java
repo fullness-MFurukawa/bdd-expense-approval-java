@@ -3,6 +3,9 @@ package jp.co.fullness.expense.application.interactor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import jp.co.fullness.expense.application.adapter.ExpenseClaimResultAdapter;
+import jp.co.fullness.expense.application.command.WithdrawExpenseClaimCommand;
+import jp.co.fullness.expense.application.result.ExpenseClaimResult;
 import jp.co.fullness.expense.application.usecase.WithdrawExpenseClaimUseCase;
 import jp.co.fullness.expense.domain.model.EmployeeId;
 import jp.co.fullness.expense.domain.model.ExpenseClaim;
@@ -19,20 +22,23 @@ public class WithdrawExpenseClaimInteractor implements WithdrawExpenseClaimUseCa
 	private final ExpenseClaimFinder expenseClaimFinder;
 	private final OperatorFinder operatorFinder;
 	private final ExpenseClaimRepository expenseClaimRepository;
+	private final ExpenseClaimResultAdapter resultAdapter;
 
 	WithdrawExpenseClaimInteractor(ExpenseClaimFinder expenseClaimFinder, OperatorFinder operatorFinder,
-			ExpenseClaimRepository expenseClaimRepository) {
+			ExpenseClaimRepository expenseClaimRepository, ExpenseClaimResultAdapter resultAdapter) {
 		this.expenseClaimFinder = expenseClaimFinder;
 		this.operatorFinder = operatorFinder;
 		this.expenseClaimRepository = expenseClaimRepository;
+		this.resultAdapter = resultAdapter;
 	}
 
 	@Override
-	public ExpenseClaim execute(ExpenseClaimId id, EmployeeId operatorId) {
-		ExpenseClaim claim = expenseClaimFinder.find(id);
+	public ExpenseClaimResult execute(WithdrawExpenseClaimCommand command) {
+		EmployeeId operatorId = new EmployeeId(command.operatorId());
+		ExpenseClaim claim = expenseClaimFinder.find(new ExpenseClaimId(command.claimId()));
 		operatorFinder.find(operatorId);
 		claim.withdraw(operatorId);
 		expenseClaimRepository.save(claim);
-		return claim;
+		return resultAdapter.convert(claim);
 	}
 }

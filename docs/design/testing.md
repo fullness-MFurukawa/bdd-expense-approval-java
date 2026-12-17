@@ -72,7 +72,7 @@ jp.co.fullness.expense
 ### インタラクター（D-079）
 
 - ドメイン層とリポジトリの実装は実物を使用し、データベースは H2 を使用します。HTTP は通しません。
-- `InteractorTestConfiguration`（`@DataJpaTest`）が、リポジトリの実装と Adapter、Factory、ドメインサービス、インタラクターとその共通の部品、`TestClock` を起動します。プレゼンテーション層と、サンプルの社員の登録は起動しません。インタラクターの `@Transactional` が、トランザクションの境界になります。
+- `InteractorTestConfiguration`（`@DataJpaTest`）が、リポジトリの実装と Adapter、Factory、ドメインサービス、アプリケーション層の Adapter、インタラクターとその共通の部品、`TestClock` を起動します。プレゼンテーション層と、サンプルの社員の登録は起動しません。インタラクターの `@Transactional` が、トランザクションの境界になります。
 - 前提の経費申請は、申請、承認、差戻しのインタラクターを実行して作成します。シナリオの開始の前に、経費申請と社員の表を空にします。
 - 受け入れ基準のフローごとに、代表的な値で検証します。規則の細かい場合と境界値は、ドメイン層の単体テストで検証するため、繰り返しません。シナリオには、要件定義のフローの番号のタグを付けます。
 - 結果は、操作の結果と、リポジトリから読み直した経費申請（「登録されている経費申請」）で照合します。
@@ -119,8 +119,8 @@ jp.co.fullness.expense
 
 次のクラスは、対象としません。これらの振る舞いは、使用する側のクラスのシナリオを通して検証されます。
 
-- 値を保持するだけのクラス（`Money`、`EmployeeId`、`ExpenseClaimId`、`Employee`、`ExpenseClaimSnapshot`、列挙など）
-- 対応する用語のない部品（インタラクターの共通の部品、JPA 用のクラス、インフラストラクチャ層の Adapter、ドメイン層の Factory、要求と応答の本文、`ApiExceptionHandler` など）
+- 値を保持するだけのクラス（`Money`、`EmployeeId`、`ExpenseClaimId`、`Employee`、`ExpenseClaimSnapshot`、Command、`ExpenseClaimResult`、`ClaimContentValues`、列挙など）
+- 対応する用語のない部品（インタラクターの共通の部品、JPA 用のクラス、インフラストラクチャ層とアプリケーション層の Adapter、ドメイン層の Factory、要求と応答の本文、`ApiExceptionHandler` など）
 
 受け入れ基準の「文面を通知する」（REQ-1-E1 から REQ-1-E4）は、`RejectionReason.feature` で検証します（D-088）。
 

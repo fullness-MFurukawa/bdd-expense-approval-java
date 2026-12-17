@@ -1,7 +1,7 @@
 package jp.co.fullness.expense.application.usecase;
 
-import jp.co.fullness.expense.domain.model.EmployeeId;
-import jp.co.fullness.expense.domain.model.ExpenseClaim;
+import jp.co.fullness.expense.application.command.SubmitExpenseClaimCommand;
+import jp.co.fullness.expense.application.result.ExpenseClaimResult;
 
 /**
  * 経費を申請するユースケース（REQ-1）。実装は、
@@ -12,10 +12,9 @@ public interface SubmitExpenseClaimUseCase {
 	/**
 	 * 申請する（REQ-1）。
 	 *
-	 * @param operatorId 操作する社員（申請者）の識別子
-	 * @param content 経費申請の内容
+	 * @param command 入力
 	 * @return 処理の後の経費申請
 	 * @throws jp.co.fullness.expense.domain.exception.ClaimRejectedException 申請を受け付けない場合
 	 */
-	ExpenseClaim execute(EmployeeId operatorId, ClaimContent content);
+	ExpenseClaimResult execute(SubmitExpenseClaimCommand command);
 }

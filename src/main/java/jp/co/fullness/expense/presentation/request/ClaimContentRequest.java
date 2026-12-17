@@ -5,9 +5,8 @@ import java.time.LocalDate;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
-import jp.co.fullness.expense.application.usecase.ClaimContent;
+import jp.co.fullness.expense.application.command.ClaimContent;
 import jp.co.fullness.expense.domain.model.ExpenseType;
-import jp.co.fullness.expense.domain.model.Money;
 
 /**
  * 申請と再申請の要求の本文（経費申請の内容）。
@@ -30,6 +29,6 @@ public record ClaimContentRequest(
 		@Schema(description = "領収書の有無") @NotNull Boolean receiptAttached) {
 
 	public ClaimContent toContent() {
-		return new ClaimContent(type, new Money(amount), incurredOn, description, receiptAttached);
+		return new ClaimContent(type.name(), amount, incurredOn, description, receiptAttached);
 	}
 }

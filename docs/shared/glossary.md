@@ -112,7 +112,7 @@
 
 ## アプリケーション層
 
-アプリケーション層のクラスは、ユースケースのインターフェイスと入力を `jp.co.fullness.expense.application.usecase` に、ユースケースの実装と、その共通の部品を `jp.co.fullness.expense.application.interactor` に、ユースケースの結果を表す例外を `jp.co.fullness.expense.application.exception` に配置します（D-069、D-071）。1つのユースケースに、1つのインターフェイスと1つのインタラクターを対応させます（D-070）。
+アプリケーション層のクラスは、ユースケースのインターフェイスを `jp.co.fullness.expense.application.usecase` に、ユースケースの入力（Command）を `application.command` に、出力（Result）を `application.result` に、モデルの変換を担当する Adapter を `application.adapter` に、ユースケースの実装と、その共通の部品を `jp.co.fullness.expense.application.interactor` に、ユースケースの結果を表す例外を `jp.co.fullness.expense.application.exception` に配置します（D-069、D-071）。1つのユースケースに、1つのインターフェイスと1つのインタラクターを対応させます（D-070）。
 
 | ユビキタス言語 | Java | 備考 |
 |---|---|---|
@@ -124,17 +124,28 @@
 | — | `WithdrawExpenseClaimUseCase` | 取り下げるユースケースのインターフェイス。REQ-6 |
 | — | `SettleExpenseClaimUseCase` | 精算するユースケースのインターフェイス。REQ-7 |
 | — | `SubmitExpenseClaimInteractor` など | 各ユースケースの実装（`interactor`）。名前は、インターフェイスの名前の `UseCase` を `Interactor` に替えたもの。`@Service`、`@Transactional` を付ける。実装のために設けた。対応する用語はない。 |
-| 申請する | `SubmitExpenseClaimUseCase.execute` | 引数は、操作する社員の識別子（`EmployeeId`）、経費申請の内容（`ClaimContent`）。戻り値は `ExpenseClaim`。 |
-| 承認する | `ApproveExpenseClaimUseCase.execute` | 引数は、経費申請の識別子（`ExpenseClaimId`）、操作する社員の識別子。戻り値は `ExpenseClaim`。 |
-| 差し戻す | `SendBackExpenseClaimUseCase.execute` | 引数と戻り値は、承認すると同じ。 |
-| 修正して再申請する | `ResubmitExpenseClaimUseCase.execute` | 引数は、経費申請の識別子、操作する社員の識別子、経費申請の内容。戻り値は `ExpenseClaim`。 |
-| 参照する | `FindExpenseClaimUseCase.execute` | 引数は、経費申請の識別子。戻り値は `ExpenseClaim`。 |
-| 取り下げる | `WithdrawExpenseClaimUseCase.execute` | 引数と戻り値は、承認すると同じ。 |
-| 精算する | `SettleExpenseClaimUseCase.execute` | 引数と戻り値は、承認すると同じ。 |
+| 申請する | `SubmitExpenseClaimUseCase.execute` | 引数は `SubmitExpenseClaimCommand`。戻り値は `ExpenseClaimResult`。 |
+| 承認する | `ApproveExpenseClaimUseCase.execute` | 引数は `ApproveExpenseClaimCommand`。戻り値は `ExpenseClaimResult`。 |
+| 差し戻す | `SendBackExpenseClaimUseCase.execute` | 引数は `SendBackExpenseClaimCommand`。戻り値は `ExpenseClaimResult`。 |
+| 修正して再申請する | `ResubmitExpenseClaimUseCase.execute` | 引数は `ResubmitExpenseClaimCommand`。戻り値は `ExpenseClaimResult`。 |
+| 参照する | `FindExpenseClaimUseCase.execute` | 引数は `FindExpenseClaimCommand`。戻り値は `ExpenseClaimResult`。 |
+| 取り下げる | `WithdrawExpenseClaimUseCase.execute` | 引数は `WithdrawExpenseClaimCommand`。戻り値は `ExpenseClaimResult`。 |
+| 精算する | `SettleExpenseClaimUseCase.execute` | 引数は `SettleExpenseClaimCommand`。戻り値は `ExpenseClaimResult`。 |
 | — | `ExpenseClaimFinder` | インタラクターの共通の部品（`interactor`、package-private）。経費申請を取得する（`find`）。存在しなければ `ExpenseClaimNotFoundException`。実装のために設けた。対応する用語はない。 |
 | — | `OperatorFinder` | インタラクターの共通の部品。操作する社員を取得する（`find`）。登録されていなければ `OperationNotAllowedException`。実装のために設けた。対応する用語はない。 |
 | — | `OperatorRoleFinder` | インタラクターの共通の部品。操作する社員の役割を取得する（`find`）。判定は `ApproverRoleResolver` が行う。役割なしなら `OperationNotAllowedException`。実装のために設けた。対応する用語はない。 |
-| 経費申請の内容 | `ClaimContent` | `record`（`usecase`）。種別、金額、発生日、摘要、領収書の有無を保持する。 |
+| 経費申請の内容 | `ClaimContent` | `record`（`command`）。種別（列挙の値の名前）、金額、発生日、摘要、領収書の有無を、標準の型で保持する。申請と再申請の Command の一部とする。D-095 |
+| — | `SubmitExpenseClaimCommand` | `record`（`command`）。申請するユースケースの入力。操作する社員の識別子（`operatorId`）、経費申請の内容（`content`）。実装のために設けた。対応する用語はない。D-095 |
+| — | `ApproveExpenseClaimCommand` | `record`。承認するユースケースの入力。経費申請の識別子（`claimId`）、操作する社員の識別子。実装のために設けた。対応する用語はない。D-095 |
+| — | `SendBackExpenseClaimCommand` | `record`。差し戻すユースケースの入力。項目は、承認すると同じ。実装のために設けた。対応する用語はない。D-095 |
+| — | `ResubmitExpenseClaimCommand` | `record`。修正して再申請するユースケースの入力。経費申請の識別子、操作する社員の識別子、経費申請の内容。実装のために設けた。対応する用語はない。D-095 |
+| — | `FindExpenseClaimCommand` | `record`。参照するユースケースの入力。経費申請の識別子。実装のために設けた。対応する用語はない。D-095 |
+| — | `WithdrawExpenseClaimCommand` | `record`。取り下げるユースケースの入力。項目は、承認すると同じ。実装のために設けた。対応する用語はない。D-095 |
+| — | `SettleExpenseClaimCommand` | `record`。精算するユースケースの入力。項目は、承認すると同じ。実装のために設けた。対応する用語はない。D-095 |
+| — | `ExpenseClaimResult` | `record`（`result`）。ユースケースの結果（経費申請の内容）。すべてのユースケースで共有する。種別、状態、役割は列挙の値の名前で、次の承認者がいない場合は `null` で表す。実装のために設けた。対応する用語はない。D-095 |
+| — | `ClaimContentAdapter` | `Adapter<ClaimContent, ClaimContentValues>` の実装（`adapter`）。経費申請の内容を、ドメイン層の値に変換する。実装のために設けた。対応する用語はない。D-095 |
+| — | `ClaimContentValues` | `record`（`adapter`）。経費申請の内容を、ドメイン層の型で保持する。`ClaimContentAdapter` の変換先。実装のために設けた。対応する用語はない。D-095 |
+| — | `ExpenseClaimResultAdapter` | `Adapter<ExpenseClaim, ExpenseClaimResult>` の実装（`adapter`）。経費申請を、ユースケースの結果に変換する。実装のために設けた。対応する用語はない。D-095 |
 
 ## インフラストラクチャ層
 

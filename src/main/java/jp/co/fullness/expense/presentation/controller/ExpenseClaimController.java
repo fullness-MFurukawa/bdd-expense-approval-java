@@ -13,6 +13,14 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.validation.Valid;
+import jp.co.fullness.expense.application.command.ApproveExpenseClaimCommand;
+import jp.co.fullness.expense.application.command.FindExpenseClaimCommand;
+import jp.co.fullness.expense.application.command.ResubmitExpenseClaimCommand;
+import jp.co.fullness.expense.application.command.SendBackExpenseClaimCommand;
+import jp.co.fullness.expense.application.command.SettleExpenseClaimCommand;
+import jp.co.fullness.expense.application.command.SubmitExpenseClaimCommand;
+import jp.co.fullness.expense.application.command.WithdrawExpenseClaimCommand;
+import jp.co.fullness.expense.application.result.ExpenseClaimResult;
 import jp.co.fullness.expense.application.usecase.ApproveExpenseClaimUseCase;
 import jp.co.fullness.expense.application.usecase.FindExpenseClaimUseCase;
 import jp.co.fullness.expense.application.usecase.ResubmitExpenseClaimUseCase;
@@ -20,9 +28,6 @@ import jp.co.fullness.expense.application.usecase.SendBackExpenseClaimUseCase;
 import jp.co.fullness.expense.application.usecase.SettleExpenseClaimUseCase;
 import jp.co.fullness.expense.application.usecase.SubmitExpenseClaimUseCase;
 import jp.co.fullness.expense.application.usecase.WithdrawExpenseClaimUseCase;
-import jp.co.fullness.expense.domain.model.EmployeeId;
-import jp.co.fullness.expense.domain.model.ExpenseClaim;
-import jp.co.fullness.expense.domain.model.ExpenseClaimId;
 import jp.co.fullness.expense.presentation.request.ClaimContentRequest;
 import jp.co.fullness.expense.presentation.response.ExpenseClaimResponse;
 
@@ -62,22 +67,23 @@ public class ExpenseClaimController implements ExpenseClaimApi {
 	@PostMapping
 	public ResponseEntity<ExpenseClaimResponse> submit(@RequestHeader(EMPLOYEE_ID_HEADER) String employeeId,
 			@Valid @RequestBody ClaimContentRequest request) {
-		ExpenseClaim claim = submitUseCase.execute(new EmployeeId(employeeId), request.toContent());
-		return ResponseEntity.created(URI.create(BASE_PATH + "/" + claim.id().value()))
-				.body(ExpenseClaimResponse.from(claim));
+		ExpenseClaimResult result = submitUseCase.execute(
+				new SubmitExpenseClaimCommand(employeeId, request.toContent()));
+		return ResponseEntity.created(URI.create(BASE_PATH + "/" + result.id()))
+				.body(ExpenseClaimResponse.from(result));
 	}
 
 	@Override
 	@PostMapping("/{id}/approval")
 	public ExpenseClaimResponse approve(@RequestHeader(EMPLOYEE_ID_HEADER) String employeeId, @PathVariable UUID id) {
-		return ExpenseClaimResponse.from(approveUseCase.execute(new ExpenseClaimId(id), new EmployeeId(employeeId)));
+		return ExpenseClaimResponse.from(approveUseCase.execute(new ApproveExpenseClaimCommand(id, employeeId)));
 	}
 
 	@Override
 	@PostMapping("/{id}/send-back")
 	public ExpenseClaimResponse sendBack(@RequestHeader(EMPLOYEE_ID_HEADER) String employeeId,
 			@PathVariable UUID id) {
-		return ExpenseClaimResponse.from(sendBackUseCase.execute(new ExpenseClaimId(id), new EmployeeId(employeeId)));
+		return ExpenseClaimResponse.from(sendBackUseCase.execute(new SendBackExpenseClaimCommand(id, employeeId)));
 	}
 
 	@Override
@@ -85,25 +91,25 @@ public class ExpenseClaimController implements ExpenseClaimApi {
 	public ExpenseClaimResponse resubmit(@RequestHeader(EMPLOYEE_ID_HEADER) String employeeId,
 			@PathVariable UUID id, @Valid @RequestBody ClaimContentRequest request) {
 		return ExpenseClaimResponse.from(
-				resubmitUseCase.execute(new ExpenseClaimId(id), new EmployeeId(employeeId), request.toContent()));
+				resubmitUseCase.execute(new ResubmitExpenseClaimCommand(id, employeeId, request.toContent())));
 	}
 
 	@Override
 	@GetMapping("/{id}")
 	public ExpenseClaimResponse find(@PathVariable UUID id) {
-		return ExpenseClaimResponse.from(findUseCase.execute(new ExpenseClaimId(id)));
+		return ExpenseClaimResponse.from(findUseCase.execute(new FindExpenseClaimCommand(id)));
 	}
 
 	@Override
 	@PostMapping("/{id}/withdrawal")
 	public ExpenseClaimResponse withdraw(@RequestHeader(EMPLOYEE_ID_HEADER) String employeeId,
 			@PathVariable UUID id) {
-		return ExpenseClaimResponse.from(withdrawUseCase.execute(new ExpenseClaimId(id), new EmployeeId(employeeId)));
+		return ExpenseClaimResponse.from(withdrawUseCase.execute(new WithdrawExpenseClaimCommand(id, employeeId)));
 	}
 
 	@Override
 	@PostMapping("/{id}/settlement")
 	public ExpenseClaimResponse settle(@RequestHeader(EMPLOYEE_ID_HEADER) String employeeId, @PathVariable UUID id) {
-		return ExpenseClaimResponse.from(settleUseCase.execute(new ExpenseClaimId(id), new EmployeeId(employeeId)));
+		return ExpenseClaimResponse.from(settleUseCase.execute(new SettleExpenseClaimCommand(id, employeeId)));
 	}
 }

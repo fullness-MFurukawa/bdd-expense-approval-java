@@ -5,9 +5,9 @@ import java.util.List;
 import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jp.co.fullness.expense.application.result.ExpenseClaimResult;
 import jp.co.fullness.expense.domain.model.ApproverRole;
 import jp.co.fullness.expense.domain.model.ClaimStatus;
-import jp.co.fullness.expense.domain.model.ExpenseClaim;
 import jp.co.fullness.expense.domain.model.ExpenseType;
 
 /**
@@ -28,9 +28,10 @@ public record ExpenseClaimResponse(
 		@Schema(description = "承認ルート（役割を承認の順序に並べたもの）") List<ApproverRole> approvalRoute,
 		@Schema(description = "次の承認者（役割）。次の承認者がいない場合は null") ApproverRole nextApprover) {
 
-	public static ExpenseClaimResponse from(ExpenseClaim claim) {
-		return new ExpenseClaimResponse(claim.id().value(), claim.applicantId().value(), claim.type(),
-				claim.amount().value(), claim.incurredOn(), claim.description(), claim.receiptAttached(),
-				claim.status(), claim.approvalRoute().roles(), claim.nextApprover().orElse(null));
+	public static ExpenseClaimResponse from(ExpenseClaimResult result) {
+		return new ExpenseClaimResponse(result.id(), result.applicantId(), ExpenseType.valueOf(result.type()),
+				result.amount(), result.incurredOn(), result.description(), result.receiptAttached(),
+				ClaimStatus.valueOf(result.status()), result.approvalRoute().stream().map(ApproverRole::valueOf).toList(),
+				result.nextApprover() == null ? null : ApproverRole.valueOf(result.nextApprover()));
 	}
 }

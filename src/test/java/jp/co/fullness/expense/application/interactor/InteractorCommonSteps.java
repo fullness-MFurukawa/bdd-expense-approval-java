@@ -6,7 +6,10 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
+import io.cucumber.datatable.DataTable;
 import io.cucumber.java.Before;
 import io.cucumber.java.ja.ならば;
 import io.cucumber.java.ja.前提;
@@ -27,6 +30,7 @@ import jp.co.fullness.expense.domain.repository.ExpenseClaimRepository;
 import jp.co.fullness.expense.infrastructure.repository.EmployeeJpaRepository;
 import jp.co.fullness.expense.infrastructure.repository.ExpenseClaimJpaRepository;
 import jp.co.fullness.expense.steps.api.TestClock;
+import jp.co.fullness.expense.steps.common.ParameterTypes;
 
 /**
  * インタラクターの結合テストで、複数のインタラクターの .feature が使用する共通のステップ定義。
@@ -57,6 +61,13 @@ public class InteractorCommonSteps {
 	static final Money DEFAULT_AMOUNT = new Money(3000);
 	/** 申請の日を指定する前提の申請の種別 */
 	static final ExpenseType DEFAULT_TYPE = ExpenseType.TRANSPORTATION;
+
+	/** 表の日付（「2027年9月15日」の形） */
+	private static final Pattern DATE = Pattern.compile("(\\d{4})年(\\d{1,2})月(\\d{1,2})日");
+	/** 表の金額（「10,000円」の形） */
+	private static final Pattern MONEY = Pattern.compile("(-?[\\d,]+)円");
+	/** 表の値の変換に使用する、ステップ文のパラメータ型 */
+	static final ParameterTypes PARAMETER_TYPES = new ParameterTypes();
 
 	private final InteractorScenarioContext context;
 	private final TestClock clock;
@@ -129,6 +140,18 @@ public class InteractorCommonSteps {
 		}
 	}
 
+	@前提("申請者が次の内容で申請した:")
+	public void applicantSubmittedWithContent(DataTable table) {
+		Map<String, String> values = table.asMap();
+		ExpenseClaim claim = submitUseCase.execute(APPLICANT_ID, new ClaimContent(
+				PARAMETER_TYPES.expenseType(values.get("種別")),
+				money(values.get("金額")),
+				date(values.get("発生日")),
+				values.get("摘要"),
+				PARAMETER_TYPES.receiptAttached(values.get("領収書"))));
+		context.setClaimId(claim.id());
+	}
+
 	@前提("{役割}が経費申請を承認した")
 	public void approverApproved(ApproverRole role) {
 		approveUseCase.execute(context.claimId(), OPERATORS.get(role));
@@ -198,6 +221,28 @@ public class InteractorCommonSteps {
 	@ならば("登録されている経費申請の承認ルートは {承認ルート} である")
 	public void registeredClaimApprovalRouteIs(ApprovalRoute route) {
 		assertThat(registeredClaim().approvalRoute()).isEqualTo(route);
+	}
+
+	/**
+	 * 表の「2027年9月15日」の形の日付を変換する。
+	 */
+	static LocalDate date(String value) {
+		Matcher m = DATE.matcher(value);
+		if (!m.matches()) {
+			throw new IllegalArgumentException("日付の形式が正しくない: " + value);
+		}
+		return PARAMETER_TYPES.date(m.group(1), m.group(2), m.group(3));
+	}
+
+	/**
+	 * 表の「10,000円」の形の金額を変換する。
+	 */
+	static Money money(String value) {
+		Matcher m = MONEY.matcher(value);
+		if (!m.matches()) {
+			throw new IllegalArgumentException("金額の形式が正しくない: " + value);
+		}
+		return PARAMETER_TYPES.money(m.group(1));
 	}
 
 	/**

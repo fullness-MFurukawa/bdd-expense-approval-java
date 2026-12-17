@@ -3,6 +3,7 @@ package jp.co.fullness.expense.steps.unit;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.cucumber.java.ja.ならば;
+import jp.co.fullness.expense.domain.model.ApprovalRoute;
 import jp.co.fullness.expense.domain.model.RejectionReason;
 
 /**
@@ -22,5 +23,10 @@ public class CommonSteps {
 	public void submissionIsRejectedBecause(RejectionReason reason) {
 		assertThat(context.claimRejected()).isNotNull();
 		assertThat(context.claimRejected().reason()).isEqualTo(reason);
+	}
+
+	@ならば("承認ルートは {承認ルート} になる")
+	public void approvalRouteIs(ApprovalRoute approvalRoute) {
+		assertThat(context.approvalRoute()).isEqualTo(approvalRoute);
 	}
 }

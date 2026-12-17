@@ -20,6 +20,7 @@ import jp.co.fullness.expense.steps.unit.ScenarioContext;
  *
  * <p>業務の規則は記述しない。ExpenseClaim の呼び出しと、結果の検証だけを行う。
  * 申請の検証と承認ルートの決定は、ExpenseClaim が担当しないため、テストダブルに替える。
+ * 申請と再申請の後の承認ルートは ScenarioContext に設定し、共通ステップ（steps.unit）で検証する。
  */
 public class ExpenseClaimTestSteps {
 
@@ -133,6 +134,7 @@ public class ExpenseClaimTestSteps {
 		try {
 			claim = ExpenseClaim.submit(APPLICANT_ID, type, amount, INCURRED_ON, DESCRIPTION, RECEIPT_ATTACHED,
 					SUBMITTED_ON, submissionPolicy, approvalRoutePolicy);
+			context.setApprovalRoute(claim.approvalRoute());
 		} catch (ClaimRejectedException e) {
 			context.setClaimRejected(e);
 		}
@@ -193,11 +195,6 @@ public class ExpenseClaimTestSteps {
 	@ならば("経費申請は{状態}のままである")
 	public void claimRemains(ClaimStatus status) {
 		assertThat(claim.status()).isEqualTo(status);
-	}
-
-	@ならば("承認ルートは {承認ルート} になる")
-	public void approvalRouteIs(ApprovalRoute approvalRoute) {
-		assertThat(claim.approvalRoute()).isEqualTo(approvalRoute);
 	}
 
 	@ならば("承認の記録は {承認の記録} になる")
@@ -267,6 +264,7 @@ public class ExpenseClaimTestSteps {
 		try {
 			claim.resubmit(operatorId, type, amount, INCURRED_ON, DESCRIPTION, RECEIPT_ATTACHED, SUBMITTED_ON,
 					submissionPolicy, approvalRoutePolicy);
+			context.setApprovalRoute(claim.approvalRoute());
 		} catch (OperationNotAllowedException e) {
 			operationNotAllowed = e;
 		} catch (ClaimRejectedException e) {

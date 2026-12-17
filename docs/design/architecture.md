@@ -8,20 +8,18 @@
 
 ![アーキテクチャ図](images/architecture.png)
 
-図の要素のうち、プレゼンテーション層の Adapter は未実装であり、今後追加する予定です。そのほかの要素は実装済みです（D-093、D-094、D-095）。
-
 | 層 | 責務 | 依存してよい層 | 設計の文書 |
 |---|---|---|---|
 | ドメイン層 | 業務の判断。値オブジェクト、エンティティ、ドメインサービス。 | なし | `domain.md` |
 | アプリケーション層 | ユースケースの実行。ドメイン層の呼び出しの順序を制御する。操作する社員の役割の判定を呼び出し、トランザクションを管理する。 | ドメイン層 | `application.md` |
 | インフラストラクチャ層 | 永続化、外部との接続。 | ドメイン層、アプリケーション層 | `infrastructure.md` |
-| プレゼンテーション層 | API の入出力。HTTP の要求と応答の変換、失敗の応答への変換。 | アプリケーション層、ドメイン層 | `presentation.md` |
+| プレゼンテーション層 | API の入出力。HTTP の要求と応答の変換、失敗の応答への変換。 | アプリケーション層、ドメイン層（例外だけ） | `presentation.md` |
 
 依存の向きは、内側（ドメイン層）に向けます。ドメイン層は、Spring と JPA に依存させません。ドメイン層で使用できるのは、Java の標準ライブラリだけです。
 
-プレゼンテーション層とアプリケーション層は、ユースケースの入力（Command）と出力（Result）でやり取りします（D-095）。プレゼンテーション層は、要求と応答の本文で、ドメイン層の列挙（種別、状態、役割）を参照します（D-059）。経費申請の処理を直接呼び出すことはせず、処理はアプリケーション層を通して呼び出します。
+プレゼンテーション層とアプリケーション層は、ユースケースの入力（Command）と出力（Result）でやり取りします（D-095）。プレゼンテーション層は、ドメイン層のうち例外（`domain.exception`）だけを参照します。要求と応答の本文の種別、状態、役割には、プレゼンテーション層の列挙を使用します（D-096）。経費申請の処理を直接呼び出すことはせず、処理はアプリケーション層を通して呼び出します。
 
-アプリケーション層は、ユースケースのインターフェイス（`application.usecase`）と、その実装であるインタラクター（`application.interactor`）に分けます。プレゼンテーション層は、アプリケーション層のうち `application.usecase`、`application.command`、`application.result`、`application.exception` を参照し、`application.interactor` を参照しません（D-069、D-071、D-095）。1つのユースケースに、1つのインターフェイスと1つのインタラクターを対応させます（D-070）。
+アプリケーション層は、ユースケースのインターフェイス（`application.usecase`）と、その実装であるインタラクター（`application.interactor`）に分けます。プレゼンテーション層は、アプリケーション層のうち `application.usecase`、`application.command`、`application.result`、`application.exception` を参照し、`application.interactor` と `application.adapter` を参照しません（D-069、D-071、D-095、D-096）。1つのユースケースに、1つのインターフェイスと1つのインタラクターを対応させます（D-070）。
 
 アプリケーション層、インフラストラクチャ層、プレゼンテーション層、設定では、Spring のアノテーションを使用します。Lombok は使用しません。
 
@@ -50,7 +48,7 @@ Factory の実装には、ドメイン層で定義したアノテーション `@
 
 ### 層の依存の検証
 
-層の依存は、ArchUnit を使用したテスト `LayerDependencyTest` で検証します（D-068）。検証の対象は `src/main` のクラスだけです。規則は次の10個です。
+層の依存は、ArchUnit を使用したテスト `LayerDependencyTest` で検証します（D-068）。検証の対象は `src/main` のクラスだけです。規則は次の12個です。
 
 | 規則 | メソッド名 |
 |---|---|
@@ -60,6 +58,8 @@ Factory の実装には、ドメイン層で定義したアノテーション `@
 | アプリケーション層は、インフラストラクチャ層とプレゼンテーション層に依存しない | `applicationDoesNotDependOnInfrastructureOrPresentation` |
 | プレゼンテーション層は、インフラストラクチャ層に依存しない | `presentationDoesNotDependOnInfrastructure` |
 | プレゼンテーション層は、アプリケーション層のインタラクターに依存しない | `presentationDoesNotDependOnInteractor` |
+| プレゼンテーション層は、ドメイン層の `domain.model`、`domain.service`、`domain.repository`、`domain.factory` に依存しない | `presentationDoesNotDependOnDomainModel` |
+| プレゼンテーション層は、アプリケーション層の Adapter（`application.adapter`）に依存しない | `presentationDoesNotDependOnApplicationAdapter` |
 | プレゼンテーション層以外のクラスは、OpenAPI のアノテーション（`io.swagger..`）に依存しない | `onlyPresentationDependsOnOpenApi` |
 | shared は、Java の標準ライブラリと shared 自身だけに依存する | `sharedDependsOnlyOnJavaStandardLibraryAndItself` |
 | shared の Adapter を実装するクラスは、各層の `adapter` パッケージに置く | `adapterImplementationsResideInAdapterPackage` |
@@ -95,6 +95,8 @@ jp.co.fullness.expense
 │   ├── controller            申請 API の要求を受け取るクラス
 │   ├── request               要求の本文
 │   ├── response              応答の本文
+│   ├── adapter               要求の本文から Command への変換と、Result から応答の本文への変換を担当する Adapter（D-096）
+│   ├── value                 要求と応答の本文で使用する列挙（D-096）
 │   └── handler               例外を失敗の応答に変換するクラス
 ├── config                    設定。ドメインサービス、Factory、時計を Spring に登録する（段階6）
 └── shared                    層に属さない共通のパッケージ（D-075）

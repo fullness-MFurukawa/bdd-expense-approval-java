@@ -38,7 +38,8 @@ jp.co.fullness.expense
 ├── presentation
 │   ├── controller                ExpenseClaimController のテストドライバとステップ定義、ControllerTestConfiguration、
 │   │                             OpenApiDocumentationTest
-│   └── handler                   ApiExceptionHandlerTest
+│   ├── handler                   ApiExceptionHandlerTest
+│   └── value                     ValueEnumConsistencyTest
 └── steps
     ├── common                    ParameterTypes、StepValueConverter、TestClock（単体テストと結合テストで共通に使用する）
     └── unit                      CommonSteps、ScenarioContext（単体テストだけで使用する）
@@ -120,7 +121,7 @@ jp.co.fullness.expense
 次のクラスは、対象としません。これらの振る舞いは、使用する側のクラスのシナリオを通して検証されます。
 
 - 値を保持するだけのクラス（`Money`、`EmployeeId`、`ExpenseClaimId`、`Employee`、`ExpenseClaimSnapshot`、Command、`ExpenseClaimResult`、`ClaimContentValues`、列挙など）
-- 対応する用語のない部品（インタラクターの共通の部品、JPA 用のクラス、インフラストラクチャ層とアプリケーション層の Adapter、ドメイン層の Factory、要求と応答の本文、`ApiExceptionHandler` など）
+- 対応する用語のない部品（インタラクターの共通の部品、JPA 用のクラス、インフラストラクチャ層、アプリケーション層、プレゼンテーション層の Adapter、ドメイン層の Factory、要求と応答の本文、`ApiExceptionHandler` など）
 
 受け入れ基準の「文面を通知する」（REQ-1-E1 から REQ-1-E4）は、`RejectionReason.feature` で検証します（D-088）。
 
@@ -159,6 +160,7 @@ jp.co.fullness.expense
 | 500 の応答 | `ApiExceptionHandlerTest` | 発生させるには、例外を差し込む必要がある。業務の振る舞いではない。 |
 | OpenAPI の仕様 | `OpenApiDocumentationTest` | 生成された仕様の内容の検証であり、業務の振る舞いではない。 |
 | 層の依存 | `LayerDependencyTest` | ソースコードの構造の検証であり、業務の振る舞いではない。 |
+| 列挙の値の一致 | `ValueEnumConsistencyTest` | プレゼンテーション層の列挙（種別、状態、役割）の値が、ドメイン層の列挙の値と、名前と順序ともに一致することの検証であり、業務の振る舞いではない（D-096）。 |
 
 ## 7. 新しいシナリオを作成した際の確認
 

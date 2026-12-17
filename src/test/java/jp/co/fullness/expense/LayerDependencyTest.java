@@ -16,7 +16,7 @@ import jp.co.fullness.expense.domain.model.ExpenseClaimFactoryImpl;
 import jp.co.fullness.expense.shared.adapter.Adapter;
 
 /**
- * 層の依存を検証する（architecture.md「1. 層構成」、D-055、D-059、D-074、D-075、D-093、D-094）。
+ * 層の依存を検証する（architecture.md「1. 層構成」、D-055、D-059、D-074、D-075、D-093、D-094、D-096）。
  *
  * <p>検証の対象は、src/main のクラスだけとする。
  */
@@ -25,6 +25,11 @@ class LayerDependencyTest {
 	private static final String DOMAIN = "jp.co.fullness.expense.domain..";
 	private static final String APPLICATION = "jp.co.fullness.expense.application..";
 	private static final String INTERACTOR = "jp.co.fullness.expense.application.interactor..";
+	private static final String APPLICATION_ADAPTER = "jp.co.fullness.expense.application.adapter..";
+	private static final String DOMAIN_MODEL = "jp.co.fullness.expense.domain.model..";
+	private static final String DOMAIN_SERVICE = "jp.co.fullness.expense.domain.service..";
+	private static final String DOMAIN_REPOSITORY = "jp.co.fullness.expense.domain.repository..";
+	private static final String DOMAIN_FACTORY = "jp.co.fullness.expense.domain.factory..";
 	private static final String INFRASTRUCTURE = "jp.co.fullness.expense.infrastructure..";
 	private static final String PRESENTATION = "jp.co.fullness.expense.presentation..";
 	private static final String CONFIG = "jp.co.fullness.expense.config..";
@@ -93,6 +98,24 @@ class LayerDependencyTest {
 				.should().dependOnClassesThat()
 				.resideInAPackage(INTERACTOR)
 				.as("プレゼンテーション層は、アプリケーション層のインタラクターに依存しない")
+				.check(importedClasses);
+	}
+
+	@Test
+	void presentationDoesNotDependOnDomainModel() {
+		noClasses().that().resideInAPackage(PRESENTATION)
+				.should().dependOnClassesThat()
+				.resideInAnyPackage(DOMAIN_MODEL, DOMAIN_SERVICE, DOMAIN_REPOSITORY, DOMAIN_FACTORY)
+				.as("プレゼンテーション層は、ドメイン層の model、service、repository、factory に依存しない")
+				.check(importedClasses);
+	}
+
+	@Test
+	void presentationDoesNotDependOnApplicationAdapter() {
+		noClasses().that().resideInAPackage(PRESENTATION)
+				.should().dependOnClassesThat()
+				.resideInAPackage(APPLICATION_ADAPTER)
+				.as("プレゼンテーション層は、アプリケーション層の Adapter に依存しない")
 				.check(importedClasses);
 	}
 

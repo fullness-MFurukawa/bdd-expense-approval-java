@@ -16,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -28,14 +29,20 @@ import jp.co.fullness.expense.application.usecase.SendBackExpenseClaimUseCase;
 import jp.co.fullness.expense.application.usecase.SettleExpenseClaimUseCase;
 import jp.co.fullness.expense.application.usecase.SubmitExpenseClaimUseCase;
 import jp.co.fullness.expense.application.usecase.WithdrawExpenseClaimUseCase;
+import jp.co.fullness.expense.presentation.adapter.ClaimContentRequestAdapter;
+import jp.co.fullness.expense.presentation.adapter.ExpenseClaimResponseAdapter;
 import jp.co.fullness.expense.presentation.controller.ExpenseClaimController;
 import jp.co.fullness.expense.shared.exception.InternalException;
 
 /**
  * システムの内部のエラーと、扱っていない例外を、500 の Problem Details に変換することを検証する（D-072）。
  * 応答には原因の詳細を含めず、原因はログに出力する。
+ *
+ * <p>@WebMvcTest は @Component をスキャンしないため、コントローラが受け取るプレゼンテーション層の Adapter を
+ * @Import で登録する（D-096）。
  */
 @WebMvcTest(ExpenseClaimController.class)
+@Import({ ClaimContentRequestAdapter.class, ExpenseClaimResponseAdapter.class })
 @ExtendWith(OutputCaptureExtension.class)
 class ApiExceptionHandlerTest {
 

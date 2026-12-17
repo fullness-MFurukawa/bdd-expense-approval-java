@@ -30,14 +30,14 @@
 
 ![アーキテクチャ図](docs/design/images/architecture.png)
 
-アーキテクチャ図には、未実装の要素（プレゼンテーション層の Adapter）も含まれています（`docs/design/architecture.md`）。以下の表には、実装済みの要素だけを示します。
-
 ### 設計原則
 
 | 設計原則 | 適用している箇所 | 内容 | 設計判断 |
 |---|---|---|---|
 | 単一責任の原則 | `domain.service` の `ApprovalRoutePolicy`、`SubmissionPolicy` | 承認ルートの決定と申請の検証を、経費申請から分離する。 | D-004 |
 | | `infrastructure.adapter` の `ExpenseClaimEntityAdapter`、`EmployeeEntityAdapter` | モデルの変換を、JPA 用のクラスから分離する。JPA 用のクラス（`infrastructure.entity`）は、値の保持だけを担当する。 | D-093 |
+| | `application.adapter` の `ClaimContentAdapter`、`ExpenseClaimResultAdapter` | モデルの変換を、インタラクターから分離する。インタラクターは、ユースケースの実行の手順だけを担当する。 | D-095 |
+| | `presentation.adapter` の `ClaimContentRequestAdapter`、`ExpenseClaimResponseAdapter` | モデルの変換を、要求と応答のクラスから分離する。要求と応答のクラス（`presentation.request`、`presentation.response`）は、値の保持だけを担当する。 | D-096 |
 | | `domain.factory` の `Factory`、`domain.model` の `ExpenseClaimFactoryImpl` | 集約の組み立てを、`ExpenseClaim` から分離する。`ExpenseClaim` が公開する処理は、業務処理だけとする。 | D-094 |
 | 依存関係逆転の原則 | `domain.repository` の `ExpenseClaimRepository`、`EmployeeRepository` と、`infrastructure.repository` の実装 | リポジトリのインターフェイスをドメイン層に置き、インフラストラクチャ層が実装する。ドメイン層は、永続化の方法に依存しない。 | D-046 |
 | | `application.usecase` のユースケースのインターフェイスと、`application.interactor` のインタラクター | プレゼンテーション層は、インタラクターではなく、ユースケースのインターフェイスに依存する。 | D-069、D-071 |
@@ -48,17 +48,17 @@
 
 | 項目 | 適用している箇所 | 内容 | 設計判断 |
 |---|---|---|---|
-| クリーンアーキテクチャの層構成 | `domain`、`application`、`infrastructure`、`presentation` | 依存の向きを内側（ドメイン層）に向ける。ドメイン層は、Java の標準ライブラリとドメイン層自身だけに依存し、Spring と JPA に依存しない。プレゼンテーション層は、要求と応答の本文で、ドメイン層の列挙（種別、状態、役割）を参照する。 | D-055、D-059、D-068 |
+| クリーンアーキテクチャの層構成 | `domain`、`application`、`infrastructure`、`presentation` | 依存の向きを内側（ドメイン層）に向ける。ドメイン層は、Java の標準ライブラリとドメイン層自身だけに依存し、Spring と JPA に依存しない。プレゼンテーション層は、ドメイン層のうち例外だけを参照し、要求と応答の本文にはプレゼンテーション層の列挙を使用する。 | D-055、D-068、D-096 |
 | ユースケースとインタラクター | `application.usecase`、`application.interactor` | 『Clean Architecture』の用語に揃え、ユースケースのインターフェイスと、その実装であるインタラクターに分ける。 | D-069、D-070 |
 | Command と Result | `application.command`、`application.result` | ユースケースは、入力（Command）を受け取り、出力（Result）を返す。項目は標準の型とし、ドメイン層の型を使用しない。 | D-095 |
 | フレームワークからの独立 | `domain.service` の `@DomainService`、`domain.factory` の `@DomainFactory`、`config` の `DomainServiceConfiguration`、`DomainFactoryConfiguration` | ドメイン層で定義した、Spring に依存しないアノテーションを付け、Spring への登録はドメイン層の外の設定で行う。 | D-045、D-094 |
 | | `shared.exception` の `InternalException` | データベースへのアクセスの例外を、フレームワークに依存しない例外に変換する。上位の層は、Spring や JPA の例外の型に依存しない。 | D-072、D-075 |
 | 層に属さない共通のパッケージ | `shared` | 複数の層で使用するクラスを置く。Java の標準ライブラリと `shared` 自身だけに依存する。ドメイン層は `shared` を参照しない。 | D-075、D-093 |
-| Adapter | `shared.adapter`（インターフェイス）、`application.adapter`、`infrastructure.adapter`（実装） | 層をまたぐモデルの変換を担当する。各層の Adapter は、その層の `adapter` パッケージに置く。 | D-093、D-095 |
+| Adapter | `shared.adapter`（インターフェイス）、`presentation.adapter`、`application.adapter`、`infrastructure.adapter`（実装） | 層をまたぐモデルの変換を担当する。各層の Adapter は、その層の `adapter` パッケージに置く。 | D-093、D-095、D-096 |
 
 このプロジェクトの Adapter は、「モデルの変換を担当するクラス」を指します。インターフェイスの合わないクラスを既存のインターフェイスに合わせる、GoF の Adapter パターンとは異なります。
 
-層の依存は、ArchUnit を使用したテスト `LayerDependencyTest` で検証しています（D-068）。規則は10個で、ドメイン層が他の層や Spring、JPA に依存しないこと、プレゼンテーション層がインタラクターに依存しないこと、Adapter の実装を `adapter` パッケージに置くこと、`ExpenseClaim` のコンストラクタを呼び出すのは `ExpenseClaim` と `ExpenseClaimFactoryImpl` だけであることなどを含みます（D-074、D-075、D-093、D-094）。規則の一覧は、`docs/design/architecture.md`「層の依存の検証」に示します。
+層の依存は、ArchUnit を使用したテスト `LayerDependencyTest` で検証しています（D-068）。規則は12個で、ドメイン層が他の層や Spring、JPA に依存しないこと、プレゼンテーション層が、インタラクターとアプリケーション層の Adapter に依存しないこと、ドメイン層については例外だけを参照すること、Adapter の実装を `adapter` パッケージに置くこと、`ExpenseClaim` のコンストラクタを呼び出すのは `ExpenseClaim` と `ExpenseClaimFactoryImpl` だけであることなどを含みます（D-074、D-075、D-093、D-094、D-096）。規則の一覧は、`docs/design/architecture.md`「層の依存の検証」に示します。
 
 ### ドメイン駆動設計の構成要素
 

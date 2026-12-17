@@ -6,17 +6,24 @@
 
 プレゼンテーション層のクラスは、`jp.co.fullness.expense.presentation` の配下に、クラスの種類ごとに分けて配置します（D-071）。
 
-プレゼンテーション層は、アプリケーション層のうち `application.usecase`（7つのユースケースのインターフェイス）、`application.command`（7つの Command、`ClaimContent`）、`application.result`（`ExpenseClaimResult`）、`application.exception`（`ExpenseClaimNotFoundException`）を参照し、`application.interactor` を参照しません（D-069、D-070、D-071、D-095）。
+プレゼンテーション層は、アプリケーション層のうち `application.usecase`（7つのユースケースのインターフェイス）、`application.command`（7つの Command、`ClaimContent`）、`application.result`（`ExpenseClaimResult`）、`application.exception`（`ExpenseClaimNotFoundException`）を参照し、`application.interactor` と `application.adapter` を参照しません（D-069、D-070、D-071、D-095、D-096）。
+
+プレゼンテーション層は、ドメイン層のうち例外（`domain.exception`）だけを参照し、`domain.model`、`domain.service`、`domain.repository`、`domain.factory` を参照しません。要求と応答の本文の種別、状態、役割には、プレゼンテーション層の列挙を使用します（D-096）。
 
 | パッケージ | クラス | 責務 |
 |---|---|---|
 | `presentation.controller` | `ExpenseClaimController` | 申請 API の要求を受け取り、Command を作成してユースケースを呼び出す。7つのユースケースのインターフェイス（`SubmitExpenseClaimUseCase` など）を受け取る。`ExpenseClaimApi` を実装する |
 | | `ExpenseClaimApi` | 申請 API の説明（OpenAPI）。7つの操作の説明と応答を記述するインターフェイス（D-074） |
-| `presentation.request` | `ClaimContentRequest` | 申請と再申請の要求の本文。入力の形式を検証する |
-| `presentation.response` | `ExpenseClaimResponse` | 応答の本文 |
+| `presentation.request` | `ClaimContentRequest` | 申請と再申請の要求の本文。入力の形式を検証する。値の保持だけを担当する |
+| `presentation.response` | `ExpenseClaimResponse` | 応答の本文。値の保持だけを担当する |
+| `presentation.adapter` | `ClaimContentRequestAdapter` | 要求の本文（`ClaimContentRequest`）を、Command の経費申請の内容（`ClaimContent`）に変換する |
+| | `ExpenseClaimResponseAdapter` | ユースケースの結果（`ExpenseClaimResult`）を、応答の本文（`ExpenseClaimResponse`）に変換する |
+| `presentation.value` | `ExpenseTypeValue`、`ClaimStatusValue`、`ApproverRoleValue` | 要求と応答の本文で使用する種別、状態、役割の列挙。値の名前と順序は、ドメイン層の列挙と一致させる |
 | `presentation.handler` | `ApiExceptionHandler` | 例外を Problem Details（RFC 9457）に変換する |
 
-要求の本文の変換（`ClaimContentRequest.toContent`。`ClaimContent` に変換する）と、応答の本文の作成（`ExpenseClaimResponse.from`。`ExpenseClaimResult` から作成する）は、`presentation.controller` から呼び出すため、`public` とします（D-071、D-095）。
+コントローラは、要求の本文を `ClaimContentRequestAdapter` で `ClaimContent` に変換し、ヘッダーとパスの値と合わせて Command を作成します。ユースケースの結果は、`ExpenseClaimResponseAdapter` で応答の本文に変換します。2つの Adapter は、shared の `Adapter` を実装し、`@Component` を付けて Spring に登録します（D-096）。
+
+プレゼンテーション層の列挙とドメイン層の列挙は、値の名前で対応させます。値の名前と順序が一致することは、JUnit のテスト `ValueEnumConsistencyTest` で検証します（D-096）。
 
 ## 2. API
 
@@ -78,7 +85,7 @@
 
 | 失敗 | 状態コード | 追加する情報 | 対応するフロー |
 |---|---|---|---|
-| 申請を受け付けない（`ClaimRejectedException`） | 422 | `reason` に受け付けない理由（列挙の値の名前）、`detail` に通知する文面 | REQ-1-E1 から REQ-1-E4、REQ-4-E3 |
+| 申請を受け付けない（`ClaimRejectedException`） | 422 | `reason` に受け付けない理由（列挙の値の名前。`reasonName` で取得する）、`detail` に通知する文面（`getMessage` で取得する） | REQ-1-E1 から REQ-1-E4、REQ-4-E3 |
 | 操作を受け付けない（`OperationNotAllowedException`） | 409 | なし。文面は含めない | REQ-2 から REQ-7 の例外フロー（REQ-4-E3 を除く） |
 | 経費申請が存在しない（`ExpenseClaimNotFoundException`） | 404 | なし | REQ-5-E1 |
 | 入力の形式の誤り | 400 | なし。文面は定めない | REQ-1-E5 |

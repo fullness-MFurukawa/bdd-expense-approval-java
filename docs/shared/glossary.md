@@ -96,6 +96,7 @@
 | — | `Money` | `isGreaterThan` | 引数は、比べる金額（`Money`）。戻り値は `boolean`。 | 基準額との比較に使用する。「以下」は、この結果の否定で表す。実装のために設けた。対応する用語はない。 |
 | — | `ExpenseClaimId` | `generate` | 戻り値は、新しい `ExpenseClaimId`。 | `static`。`UUID` を生成する。実装のために設けた。対応する用語はない。 |
 | 役割の判定 | `ApproverRoleResolver` | `resolve` | 引数は、操作する社員（`Employee`）、申請者（`Employee`）。戻り値は `Optional<ApproverRole>`。空は役割なしを表す。 | 判定の順序は、要件定義「6. 制約と前提」に従う。 |
+| — | `ClaimRejectedException` | `reasonName` | 戻り値は、受け付けない理由の名前（`String`。`RejectionReason` の列挙の値の名前）。 | プレゼンテーション層が、`RejectionReason` を参照せずに失敗の応答を作成するために使用する。実装のために設けた。対応する用語はない。D-096 |
 | — | `ExpenseClaimRepository` | `save` | 引数は、`ExpenseClaim`。 | 実装のために設けた。対応する用語はない。 |
 | — | `ExpenseClaimRepository` | `findById` | 引数は、`ExpenseClaimId`。戻り値は `Optional<ExpenseClaim>`。 | 実装のために設けた。対応する用語はない。 |
 | — | `EmployeeRepository` | `save` | 引数は、`Employee`。 | サンプルの社員と、テストの社員の登録に使用する。実装のために設けた。対応する用語はない。 |
@@ -165,14 +166,19 @@
 
 ## プレゼンテーション層
 
-プレゼンテーション層のクラスは、`jp.co.fullness.expense.presentation` の配下に、`ExpenseClaimController` と `ExpenseClaimApi` を `controller` に、`ClaimContentRequest` を `request` に、`ExpenseClaimResponse` を `response` に、`ApiExceptionHandler` を `handler` に配置します（D-071）。
+プレゼンテーション層のクラスは、`jp.co.fullness.expense.presentation` の配下に、`ExpenseClaimController` と `ExpenseClaimApi` を `controller` に、`ClaimContentRequest` を `request` に、`ExpenseClaimResponse` を `response` に、`ApiExceptionHandler` を `handler` に、モデルの変換を担当する Adapter を `adapter` に、要求と応答の本文で使用する列挙を `value` に配置します（D-071、D-096）。
 
 | ユビキタス言語 | Java | 備考 |
 |---|---|---|
 | — | `ExpenseClaimController` | 申請 API。`ExpenseClaimApi` を実装する。実装のために設けた。対応する用語はない。 |
 | — | `ExpenseClaimApi` | 申請 API の説明（OpenAPI）を記述するインターフェイス（`controller`）。実装のために設けた。対応する用語はない。D-074 |
-| 経費申請の内容 | `ClaimContentRequest` | `record`。申請と再申請の要求の本文。 |
-| — | `ExpenseClaimResponse` | `record`。応答の本文。実装のために設けた。対応する用語はない。 |
+| 経費申請の内容 | `ClaimContentRequest` | `record`。申請と再申請の要求の本文。値の保持だけを担当する。 |
+| — | `ExpenseClaimResponse` | `record`。応答の本文。値の保持だけを担当する。実装のために設けた。対応する用語はない。 |
+| — | `ClaimContentRequestAdapter` | `Adapter<ClaimContentRequest, ClaimContent>` の実装（`adapter`）。要求の本文を、Command の経費申請の内容に変換する。実装のために設けた。対応する用語はない。D-096 |
+| — | `ExpenseClaimResponseAdapter` | `Adapter<ExpenseClaimResult, ExpenseClaimResponse>` の実装（`adapter`）。ユースケースの結果を、応答の本文に変換する。実装のために設けた。対応する用語はない。D-096 |
+| 種別 | `ExpenseTypeValue` | 列挙（`value`）。要求と応答の本文の種別。値の名前と順序は `ExpenseType` と同じ。D-096 |
+| 経費申請の状態 | `ClaimStatusValue` | 列挙（`value`）。応答の本文の状態。値の名前と順序は `ClaimStatus` と同じ。D-096 |
+| 承認者の役割 | `ApproverRoleValue` | 列挙（`value`）。応答の本文の承認ルートと次の承認者。値の名前と順序は `ApproverRole` と同じ。D-096 |
 | — | `ApiExceptionHandler` | 例外を Problem Details に変換する。実装のために設けた。対応する用語はない。 |
 
 ## 層に属さない共通のパッケージ

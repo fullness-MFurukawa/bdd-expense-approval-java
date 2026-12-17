@@ -65,6 +65,7 @@ interface の日本語の表記は「インターフェイス」とします。�
 - ドメインサービスには、ドメイン層の `@DomainService` を付ける。Spring への登録は、設定の `DomainServiceConfiguration` が行う。
 - Factory の実装には、ドメイン層の `@DomainFactory` を付ける。Spring への登録は、設定の `DomainFactoryConfiguration` が行う。経費申請の復元は、Factory を通す方法だけとする。
 - アプリケーション層は、ユースケースのインターフェイス（`application.usecase`）と、その実装であるインタラクター（`application.interactor`）に分ける。プレゼンテーション層は、アプリケーション層のうち `application.usecase`、`application.command`、`application.result`、`application.exception` を参照し、`application.interactor` を参照しない。ユースケースのインターフェイスは、Command を受け取り、Result を返す。Command と Result の項目は標準の型とし、ドメイン層の型を使用しない。
+- プレゼンテーション層は、`application.adapter` を参照しない。ドメイン層のうち例外（`domain.exception`）だけを参照し、要求と応答の本文の種別、状態、役割には、プレゼンテーション層の列挙（`presentation.value`）を使用する。
 - 1つのユースケースに、1つのインターフェイスと1つのインタラクターを対応させる。インターフェイスの処理は `execute` の1つだけとする。複数のインタラクターで共通の処理は、`application.interactor` の中の共通の部品とする。
 - 各層のパッケージは、クラスの種類ごとに分ける（`docs/design/architecture.md`「2. パッケージ構成」）。
 - Lombok は使用しない。
@@ -90,7 +91,7 @@ interface の日本語の表記は「インターフェイス」とします。�
 - テストの対象のクラス、.feature、テストドライバ、ステップ定義を1対1に対応させ、配置を `src/main` のパッケージに揃える。テストドライバは `<対象のクラス>Test`、ステップ定義は `<対象のクラス>TestSteps` とする。
 - シナリオを作成する対象は、業務処理を持つクラスと、要件定義が定める値を保持するクラスとする。値を保持するだけのクラスと、対応する用語のない部品は対象としない。
 - ドメイン層は単体テストとし、協調するクラスはテストダブルに替える。リポジトリの実装、インタラクター、コントローラは結合テストとする。各層の水準は、`docs/design/testing.md`「2. 層ごとのテストの水準」に従う。
-- 例外の変換、500 の応答、OpenAPI の仕様、層の依存は、JUnit のテストで検証する。
+- 例外の変換、500 の応答、OpenAPI の仕様、層の依存、プレゼンテーション層とドメイン層の列挙の値の一致は、JUnit のテストで検証する。
 - 新しいシナリオを作成した際は、対象の処理に一時的に誤りを入れて、対応するシナリオが失敗することを確かめる。
 
 ### ステップ定義

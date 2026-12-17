@@ -37,11 +37,12 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
 	/**
 	 * 申請を受け付けない：422。受け付けない理由と、通知する文面を含める。
+	 * 文面は getMessage で、理由の名前は reasonName で取得し、RejectionReason を参照しない（D-096）。
 	 */
 	@ExceptionHandler(ClaimRejectedException.class)
 	public ProblemDetail handleClaimRejected(ClaimRejectedException e) {
-		ProblemDetail problem = ProblemDetail.forStatusAndDetail(UNPROCESSABLE, e.reason().message());
-		problem.setProperty("reason", e.reason().name());
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(UNPROCESSABLE, e.getMessage());
+		problem.setProperty("reason", e.reasonName());
 		return problem;
 	}
 

@@ -8,23 +8,25 @@
 
 | パッケージ | クラス | 責務 |
 |---|---|---|
-| `infrastructure.entity` | `ExpenseClaimEntity` | 経費申請を保存する JPA 用のクラス |
-| | `EmployeeEntity` | 社員を保存する JPA 用のクラス |
+| `infrastructure.adapter` | `ExpenseClaimEntityAdapter` | 経費申請と `ExpenseClaimEntity` を相互に変換する（D-093） |
+| | `EmployeeEntityAdapter` | 社員と `EmployeeEntity` を相互に変換する（D-093） |
+| `infrastructure.entity` | `ExpenseClaimEntity` | 経費申請を保存する JPA 用のクラス。値の保持だけを担当する |
+| | `EmployeeEntity` | 社員を保存する JPA 用のクラス。値の保持だけを担当する |
 | `infrastructure.repository` | `ExpenseClaimJpaRepository`、`EmployeeJpaRepository` | Spring Data JPA のインターフェイス |
 | | `JpaExpenseClaimRepository` | ドメイン層の `ExpenseClaimRepository` の実装 |
 | | `JpaEmployeeRepository` | ドメイン層の `EmployeeRepository` の実装 |
 | `infrastructure.initializer` | `SampleEmployeeLoader` | 起動の際に、サンプルの社員を登録する |
 
-JPA 用のクラスの変換の処理（`from`、`toDomain`）は、`infrastructure.repository` のリポジトリの実装から呼び出すため、`public` とします（D-071）。
+JPA 用のクラスは、値の保持だけを担当します。変換の処理は持たず、Adapter が使用するために、すべての項目を受け取る `public` のコンストラクタと getter を持ちます。setter は設けません（D-093）。Adapter は `@Component` を付け、Spring に登録します。
 
 ## 2. JPA 用のクラスと、ドメイン層のクラスの分離
 
 JPA 用のクラスは、ドメイン層のクラスとは別に作成します。ドメイン層のクラスには、JPA のアノテーションを付けません。
 
-リポジトリの実装は、ドメイン層のクラスと JPA 用のクラスを相互に変換します。
+ドメイン層のクラスと JPA 用のクラスの相互の変換は、Adapter（`BidirectionalAdapter` の実装）が行います（D-093）。リポジトリの実装は、Adapter を使用して変換します。
 
-- 保存する：経費申請の属性を、JPA 用のクラスに写す。
-- 取得する：JPA 用のクラスの内容から、`ExpenseClaim.restore` で経費申請を復元する。検証と承認ルートの決定は行わない。
+- 保存する（`convert`）：経費申請の属性を、JPA 用のクラスに写す。
+- 取得する（`restore`）：JPA 用のクラスの内容から、`ExpenseClaim.restore` で経費申請を復元する。検証と承認ルートの決定は行わない。
 
 | 経費申請の属性 | 保存の形 |
 |---|---|

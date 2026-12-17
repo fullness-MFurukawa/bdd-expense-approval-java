@@ -20,6 +20,7 @@ import jp.co.fullness.expense.domain.model.ExpenseClaim;
 import jp.co.fullness.expense.domain.model.ExpenseClaimId;
 import jp.co.fullness.expense.domain.model.ExpenseType;
 import jp.co.fullness.expense.domain.model.Money;
+import jp.co.fullness.expense.infrastructure.adapter.ExpenseClaimEntityAdapter;
 import jp.co.fullness.expense.shared.exception.InternalException;
 
 /**
@@ -28,7 +29,8 @@ import jp.co.fullness.expense.shared.exception.InternalException;
 class JpaExpenseClaimRepositoryExceptionTest {
 
 	private final ExpenseClaimJpaRepository jpaRepository = mock(ExpenseClaimJpaRepository.class);
-	private final JpaExpenseClaimRepository repository = new JpaExpenseClaimRepository(jpaRepository);
+	private final JpaExpenseClaimRepository repository = new JpaExpenseClaimRepository(jpaRepository,
+			new ExpenseClaimEntityAdapter());
 
 	@Test
 	void saveConvertsDataAccessExceptionToInternalException() {

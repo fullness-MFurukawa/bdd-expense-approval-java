@@ -8,7 +8,7 @@
 
 ![アーキテクチャ図](images/architecture.png)
 
-図には、これから追加する要素（各層の Adapter、ドメイン層の Factory、アプリケーション層の Command と Result、shared の Adapter のインターフェイス）が含まれています。これらは未実装であり、今後追加する予定です。
+図の要素のうち、shared の Adapter のインターフェイスと、インフラストラクチャ層の Adapter は実装済みです（D-093）。アプリケーション層とプレゼンテーション層の Adapter、ドメイン層の Factory、アプリケーション層の Command と Result は未実装であり、今後追加する予定です。
 
 | 層 | 責務 | 依存してよい層 | 設計の文書 |
 |---|---|---|---|
@@ -39,9 +39,16 @@ OpenAPI のアノテーション（springdoc-openapi、`io.swagger.v3.oas.annota
 |---|---|---|
 | システムの内部のエラー（`InternalException`） | データベースへのアクセスの失敗、データの不整合 | 開発者向けのメッセージ。変換した場合は、原因の例外 |
 
+層をまたぐモデルの変換は、各層の Adapter が担当します（D-093）。変換のインターフェイスは、`shared.adapter` に置きます。各層の Adapter は、これを実装し、その層の `adapter` パッケージに置きます。この規則は `LayerDependencyTest` で検証します。
+
+| インターフェイス | 処理 |
+|---|---|
+| `Adapter<S, T>` | 変換元 `S` を変換先 `T` に変換する（`convert`） |
+| `BidirectionalAdapter<S, T>` | `Adapter<S, T>` を継承し、変換先 `T` から変換元 `S` を復元する（`restore`） |
+
 ### 層の依存の検証
 
-層の依存は、ArchUnit を使用したテスト `LayerDependencyTest` で検証します（D-068）。検証の対象は `src/main` のクラスだけです。規則は次の8つです。
+層の依存は、ArchUnit を使用したテスト `LayerDependencyTest` で検証します（D-068）。検証の対象は `src/main` のクラスだけです。規則は次の9つです。
 
 | 規則 | メソッド名 |
 |---|---|
@@ -53,6 +60,7 @@ OpenAPI のアノテーション（springdoc-openapi、`io.swagger.v3.oas.annota
 | プレゼンテーション層は、アプリケーション層のインタラクターに依存しない | `presentationDoesNotDependOnInteractor` |
 | プレゼンテーション層以外のクラスは、OpenAPI のアノテーション（`io.swagger..`）に依存しない | `onlyPresentationDependsOnOpenApi` |
 | shared は、Java の標準ライブラリと shared 自身だけに依存する | `sharedDependsOnlyOnJavaStandardLibraryAndItself` |
+| shared の Adapter を実装するクラスは、各層の `adapter` パッケージに置く | `adapterImplementationsResideInAdapterPackage` |
 
 層の規則を変更した場合は、`LayerDependencyTest` も同じ作業の中で更新します。
 
@@ -72,6 +80,7 @@ jp.co.fullness.expense
 │   ├── interactor            ユースケースの実装と、インタラクターの共通の部品
 │   └── exception             ユースケースの結果を表す例外
 ├── infrastructure            インフラストラクチャ層（段階6）
+│   ├── adapter               ドメイン層のクラスと JPA 用のクラスを相互に変換する Adapter（D-093）
 │   ├── entity                JPA 用のクラス
 │   ├── repository            Spring Data JPA のインターフェイスと、リポジトリの実装
 │   └── initializer           起動の際の初期化（サンプルの社員の登録）
@@ -82,6 +91,7 @@ jp.co.fullness.expense
 │   └── handler               例外を失敗の応答に変換するクラス
 ├── config                    設定。ドメインサービスと時計を Spring に登録する（段階6）
 └── shared                    層に属さない共通のパッケージ（D-075）
+    ├── adapter               変換のインターフェイス（D-093）
     └── exception             システムの内部のエラーを表す例外
 ```
 

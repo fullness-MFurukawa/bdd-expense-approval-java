@@ -90,7 +90,7 @@
 | 申請の検証 | `SubmissionPolicy` | `validate` | 引数は、金額（`Money`）、発生日（`LocalDate`）、領収書の有無（`boolean`）、申請日（`LocalDate`）。戻り値はなし。受け付けない場合は `ClaimRejectedException` を送出する。 | REQ-1-E1 から REQ-1-E4、REQ-4-E3。検証の順序はこのクラスにまとめる。 |
 | 次の承認者 | `ApprovalRoute` | `nextApprover` | 引数は、承認の記録（`List<ApproverRole>`）。戻り値は `Optional<ApproverRole>`。承認ルートのすべての役割が承認した場合は空。 | REQ-2。`ExpenseClaim.nextApprover` は、この処理に委ねる。 |
 | — | `Money` | `isGreaterThan` | 引数は、比べる金額（`Money`）。戻り値は `boolean`。 | 基準額との比較に使用する。「以下」は、この結果の否定で表す。実装のために設けた。対応する用語はない。 |
-| — | `ExpenseClaim` | `restore` | 引数は、識別子、申請者、種別、金額、発生日、摘要、領収書の有無、状態、承認ルート、承認の記録。戻り値は `ExpenseClaim`。 | `static`。保存された内容から経費申請を復元する。検証と承認ルートの決定は行わない。リポジトリの実装と、ドメイン層の単体テストのステップ定義（前提の作成）から使用する。実装のために設けた。対応する用語はない。 |
+| — | `ExpenseClaim` | `restore` | 引数は、識別子、申請者、種別、金額、発生日、摘要、領収書の有無、状態、承認ルート、承認の記録。戻り値は `ExpenseClaim`。 | `static`。保存された内容から経費申請を復元する。検証と承認ルートの決定は行わない。`BidirectionalAdapter.restore`（変換先から変換元を復元する）とは別の処理である。インフラストラクチャ層の Adapter と、ドメイン層の単体テストのステップ定義（前提の作成）から使用する。実装のために設けた。対応する用語はない。 |
 | — | `ExpenseClaimId` | `generate` | 戻り値は、新しい `ExpenseClaimId`。 | `static`。`UUID` を生成する。実装のために設けた。対応する用語はない。 |
 | 役割の判定 | `ApproverRoleResolver` | `resolve` | 引数は、操作する社員（`Employee`）、申請者（`Employee`）。戻り値は `Optional<ApproverRole>`。空は役割なしを表す。 | 判定の順序は、要件定義「6. 制約と前提」に従う。 |
 | — | `ExpenseClaimRepository` | `save` | 引数は、`ExpenseClaim`。 | 実装のために設けた。対応する用語はない。 |
@@ -135,12 +135,14 @@
 
 ## インフラストラクチャ層
 
-インフラストラクチャ層のクラスは、`jp.co.fullness.expense.infrastructure` の配下に、JPA 用のクラスを `entity` に、Spring Data JPA のインターフェイスとリポジトリの実装を `repository` に、`SampleEmployeeLoader` を `initializer` に配置します（D-071）。
+インフラストラクチャ層のクラスは、`jp.co.fullness.expense.infrastructure` の配下に、Adapter を `adapter` に、JPA 用のクラスを `entity` に、Spring Data JPA のインターフェイスとリポジトリの実装を `repository` に、`SampleEmployeeLoader` を `initializer` に配置します（D-071、D-093）。
 
 | ユビキタス言語 | Java | 備考 |
 |---|---|---|
-| — | `ExpenseClaimEntity` | 経費申請を保存する JPA 用のクラス。実装のために設けた。対応する用語はない。 |
-| — | `EmployeeEntity` | 社員を保存する JPA 用のクラス。実装のために設けた。対応する用語はない。 |
+| — | `ExpenseClaimEntityAdapter` | `ExpenseClaim` と `ExpenseClaimEntity` を相互に変換する（`adapter`）。`BidirectionalAdapter` を実装する。復元は `ExpenseClaim.restore` で行う。実装のために設けた。対応する用語はない。D-093 |
+| — | `EmployeeEntityAdapter` | `Employee` と `EmployeeEntity` を相互に変換する（`adapter`）。`BidirectionalAdapter` を実装する。実装のために設けた。対応する用語はない。D-093 |
+| — | `ExpenseClaimEntity` | 経費申請を保存する JPA 用のクラス。値の保持だけを担当する。実装のために設けた。対応する用語はない。 |
+| — | `EmployeeEntity` | 社員を保存する JPA 用のクラス。値の保持だけを担当する。実装のために設けた。対応する用語はない。 |
 | — | `ExpenseClaimJpaRepository` | Spring Data JPA のインターフェイス。実装のために設けた。対応する用語はない。 |
 | — | `EmployeeJpaRepository` | Spring Data JPA のインターフェイス。実装のために設けた。対応する用語はない。 |
 | — | `JpaExpenseClaimRepository` | `ExpenseClaimRepository` の実装。実装のために設けた。対応する用語はない。 |
@@ -158,6 +160,15 @@
 | 経費申請の内容 | `ClaimContentRequest` | `record`。申請と再申請の要求の本文。 |
 | — | `ExpenseClaimResponse` | `record`。応答の本文。実装のために設けた。対応する用語はない。 |
 | — | `ApiExceptionHandler` | 例外を Problem Details に変換する。実装のために設けた。対応する用語はない。 |
+
+## 層に属さない共通のパッケージ
+
+層に属さない共通のパッケージ（`jp.co.fullness.expense.shared`）のうち、変換のインターフェイスを `adapter` に配置します（D-093）。`InternalException` は「例外」に記述します。
+
+| ユビキタス言語 | Java | 備考 |
+|---|---|---|
+| — | `Adapter` | 変換元 `S` を変換先 `T` に変換するインターフェイス（`convert`）。各層の Adapter が実装する。実装のために設けた。対応する用語はない。D-093 |
+| — | `BidirectionalAdapter` | `Adapter` を継承し、変換先 `T` から変換元 `S` を復元する（`restore`）インターフェイス。`ExpenseClaim.restore`（保存された内容から経費申請を復元する）とは別の処理である。実装のために設けた。対応する用語はない。D-093 |
 
 ## 設定
 

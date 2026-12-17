@@ -49,6 +49,7 @@
 - [x] 6.9 リファクタリングの前の .feature、起動クラス、ステップ定義を削除する
 - [x] 6.10 パラメータ型と値の変換の配置を整理する
 - [x] 6.11 テストの構成のリファクタリングを、文書に反映する
+- [x] 6.12 shared に変換のインターフェイス（`Adapter`、`BidirectionalAdapter`）を、インフラストラクチャ層に Adapter（`ExpenseClaimEntityAdapter`、`EmployeeEntityAdapter`）を追加し、JPA 用のクラスの変換の処理を Adapter に移す
 
 段階6では、社員と役割の対応づけが必要な、次の受け入れ基準を扱います（`../design/domain.md`「承認者の表現」）。
 

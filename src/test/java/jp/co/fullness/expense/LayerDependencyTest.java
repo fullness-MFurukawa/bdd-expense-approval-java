@@ -10,8 +10,10 @@ import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 
+import jp.co.fullness.expense.shared.adapter.Adapter;
+
 /**
- * 層の依存を検証する（architecture.md「1. 層構成」、D-055、D-059、D-074、D-075）。
+ * 層の依存を検証する（architecture.md「1. 層構成」、D-055、D-059、D-074、D-075、D-093）。
  *
  * <p>検証の対象は、src/main のクラスだけとする。
  */
@@ -24,6 +26,8 @@ class LayerDependencyTest {
 	private static final String PRESENTATION = "jp.co.fullness.expense.presentation..";
 	private static final String CONFIG = "jp.co.fullness.expense.config..";
 	private static final String SHARED = "jp.co.fullness.expense.shared..";
+	private static final String SHARED_ADAPTER = "jp.co.fullness.expense.shared.adapter..";
+	private static final String ADAPTER = "..adapter..";
 	private static final String OPEN_API = "io.swagger..";
 
 	private static JavaClasses importedClasses;
@@ -104,6 +108,14 @@ class LayerDependencyTest {
 				.should().onlyDependOnClassesThat()
 				.resideInAnyPackage("java..", SHARED)
 				.as("shared は、Java の標準ライブラリと shared 自身だけに依存する")
+				.check(importedClasses);
+	}
+
+	@Test
+	void adapterImplementationsResideInAdapterPackage() {
+		classes().that().implement(Adapter.class).and().resideOutsideOfPackage(SHARED_ADAPTER)
+				.should().resideInAPackage(ADAPTER)
+				.as("shared の Adapter を実装するクラスは、各層の adapter パッケージに置く")
 				.check(importedClasses);
 	}
 }

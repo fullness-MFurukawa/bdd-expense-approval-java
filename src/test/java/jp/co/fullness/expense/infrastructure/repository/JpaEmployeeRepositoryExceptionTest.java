@@ -11,6 +11,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 
 import jp.co.fullness.expense.domain.model.Employee;
 import jp.co.fullness.expense.domain.model.EmployeeId;
+import jp.co.fullness.expense.infrastructure.adapter.EmployeeEntityAdapter;
 import jp.co.fullness.expense.shared.exception.InternalException;
 
 /**
@@ -19,7 +20,8 @@ import jp.co.fullness.expense.shared.exception.InternalException;
 class JpaEmployeeRepositoryExceptionTest {
 
 	private final EmployeeJpaRepository jpaRepository = mock(EmployeeJpaRepository.class);
-	private final JpaEmployeeRepository repository = new JpaEmployeeRepository(jpaRepository);
+	private final JpaEmployeeRepository repository = new JpaEmployeeRepository(jpaRepository,
+			new EmployeeEntityAdapter());
 
 	@Test
 	void saveConvertsDataAccessExceptionToInternalException() {

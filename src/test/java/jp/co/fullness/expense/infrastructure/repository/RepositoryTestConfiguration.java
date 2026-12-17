@@ -10,13 +10,13 @@ import io.cucumber.spring.CucumberContextConfiguration;
 /**
  * リポジトリの実装の結合テストで、JPA と H2 を起動する設定。
  *
- * <p>起動するのは、JPA 用のクラス、Spring Data JPA のインターフェース、リポジトリの実装だけとする。
+ * <p>起動するのは、JPA 用のクラス、Spring Data JPA のインターフェース、経費申請と社員のリポジトリの実装だけとする。
  * シナリオ全体のトランザクションは使用しない。保存と取得は、それぞれ別のトランザクションで実行され、
  * 取得はデータベースから読み直した内容を返す。
  */
 @CucumberContextConfiguration
 @DataJpaTest
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
-@Import(JpaExpenseClaimRepository.class)
+@Import({ JpaExpenseClaimRepository.class, JpaEmployeeRepository.class })
 public class RepositoryTestConfiguration {
 }

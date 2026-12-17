@@ -189,6 +189,11 @@ public class InteractorCommonSteps {
 		assertThat(registeredClaim().status()).isEqualTo(ClaimStatus.WITHDRAWN);
 	}
 
+	@ならば("登録されている経費申請は精算済みである")
+	public void registeredClaimIsSettled() {
+		assertThat(registeredClaim().status()).isEqualTo(ClaimStatus.SETTLED);
+	}
+
 	/**
 	 * 操作の前の承認の記録に、その役割を加えたものと一致することを確かめる。
 	 */

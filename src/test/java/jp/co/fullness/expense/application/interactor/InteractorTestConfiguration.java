@@ -27,6 +27,7 @@ import jp.co.fullness.expense.steps.api.TestClock;
 		OperatorFinder.class, ExpenseClaimFinder.class, OperatorRoleFinder.class,
 		SubmitExpenseClaimInteractor.class, ApproveExpenseClaimInteractor.class,
 		SendBackExpenseClaimInteractor.class, ResubmitExpenseClaimInteractor.class,
-		FindExpenseClaimInteractor.class, WithdrawExpenseClaimInteractor.class })
+		FindExpenseClaimInteractor.class, WithdrawExpenseClaimInteractor.class,
+		SettleExpenseClaimInteractor.class })
 public class InteractorTestConfiguration {
 }

@@ -1,4 +1,4 @@
-package jp.co.fullness.expense.steps.api;
+package jp.co.fullness.expense.steps.common;
 
 import java.time.Clock;
 import java.time.Instant;

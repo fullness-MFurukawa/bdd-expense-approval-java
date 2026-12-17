@@ -53,6 +53,10 @@ public class InteractorCommonSteps {
 			ApproverRole.ACCOUNTING, ACCOUNTING_STAFF_ID);
 	/** シナリオに記述しない摘要 */
 	static final String DEFAULT_DESCRIPTION = "業務のための経費";
+	/** 申請の日を指定する前提の申請の金額（承認ルートが上長だけの場合の代表値） */
+	static final Money DEFAULT_AMOUNT = new Money(3000);
+	/** 申請の日を指定する前提の申請の種別 */
+	static final ExpenseType DEFAULT_TYPE = ExpenseType.TRANSPORTATION;
 
 	private final InteractorScenarioContext context;
 	private final TestClock clock;
@@ -107,6 +111,22 @@ public class InteractorCommonSteps {
 		ExpenseClaim claim = submitUseCase.execute(APPLICANT_ID,
 				new ClaimContent(type, amount, LocalDate.now(clock), DEFAULT_DESCRIPTION, true));
 		context.setClaimId(claim.id());
+	}
+
+	/**
+	 * 時計をその日に設定して申請し、時計を元の今日に戻す。
+	 */
+	@前提("申請者が {日付} に、発生日 {日付} で申請した")
+	public void applicantSubmittedOn(LocalDate submittedOn, LocalDate incurredOn) {
+		LocalDate today = LocalDate.now(clock);
+		clock.setToday(submittedOn);
+		try {
+			ExpenseClaim claim = submitUseCase.execute(APPLICANT_ID,
+					new ClaimContent(DEFAULT_TYPE, DEFAULT_AMOUNT, incurredOn, DEFAULT_DESCRIPTION, true));
+			context.setClaimId(claim.id());
+		} finally {
+			clock.setToday(today);
+		}
 	}
 
 	@前提("{役割}が経費申請を承認した")

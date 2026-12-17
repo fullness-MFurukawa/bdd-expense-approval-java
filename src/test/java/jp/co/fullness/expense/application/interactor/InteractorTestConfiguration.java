@@ -26,6 +26,6 @@ import jp.co.fullness.expense.steps.api.TestClock;
 		TestClock.class, InteractorScenarioContext.class,
 		OperatorFinder.class, ExpenseClaimFinder.class, OperatorRoleFinder.class,
 		SubmitExpenseClaimInteractor.class, ApproveExpenseClaimInteractor.class,
-		SendBackExpenseClaimInteractor.class })
+		SendBackExpenseClaimInteractor.class, ResubmitExpenseClaimInteractor.class })
 public class InteractorTestConfiguration {
 }

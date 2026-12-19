@@ -83,6 +83,7 @@ interface の日本語の表記は「インターフェイス」とします。�
 
 - 業務上の失敗は、`ClaimRejectedException` と `OperationNotAllowedException` の2種類の例外で表す。使い分けは、`docs/design/domain.md` の「3. 業務上の失敗と例外」に従う。
 - 通知する文面は、`docs/requirements/requirements.md` の受け入れ基準に記述された文面と、一字一句一致させる。文面を追加または変更しない。
+- この規則の対象は、業務上の失敗を通知する文面である。500 の応答の固定の文面は、業務上の失敗の通知ではなく、`docs/design/presentation.md`「4. 失敗の応答」で定める（D-097）。
 - 失敗の HTTP の応答は、`docs/design/presentation.md` の「4. 失敗の応答」に従う。
 
 ### テストの構成

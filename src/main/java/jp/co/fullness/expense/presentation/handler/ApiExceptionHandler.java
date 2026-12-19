@@ -24,8 +24,8 @@ import jp.co.fullness.expense.shared.exception.InternalException;
  *
  * <p>ヘッダーの未指定と、読み取れない本文（規程にない種別など）は、継承元の処理で 400 になる。
  *
- * <p>システムの内部のエラー（InternalException）と、扱っていない例外は、500 とする。応答には原因の詳細を含めず、
- * 原因はログに出力する（D-072）。
+ * <p>システムの内部のエラー（InternalException）と、扱っていない例外は、500 とする。応答には、利用者に向けた
+ * 固定の文面を含め、原因の詳細を含めない。原因はログに出力する（D-072、D-097）。
  */
 @RestControllerAdvice
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
@@ -34,6 +34,9 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
 	/** 申請を受け付けない場合の状態コード */
 	private static final HttpStatusCode UNPROCESSABLE = HttpStatusCode.valueOf(422);
+
+	/** システムの内部のエラーの応答に含める、利用者に向けた固定の文面（presentation.md「4. 失敗の応答」、D-097） */
+	private static final String INTERNAL_SERVER_ERROR_DETAIL = "システムでエラーが発生したため、処理を完了できませんでした。";
 
 	/**
 	 * 申請を受け付けない：422。受け付けない理由と、通知する文面を含める。
@@ -63,7 +66,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 	}
 
 	/**
-	 * システムの内部のエラー：500。文面は含めない。原因はログに出力する（D-072）。
+	 * システムの内部のエラー：500。固定の文面を含め、原因の詳細は含めない。原因はログに出力する（D-072、D-097）。
 	 */
 	@ExceptionHandler(InternalException.class)
 	public ProblemDetail handleInternal(InternalException e) {
@@ -81,7 +84,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
 	private ProblemDetail internalServerError(Exception e) {
 		log.error("システムの内部のエラー", e);
-		return ProblemDetail.forStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+		return ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, INTERNAL_SERVER_ERROR_DETAIL);
 	}
 
 	/**

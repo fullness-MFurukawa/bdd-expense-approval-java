@@ -35,8 +35,8 @@ import jp.co.fullness.expense.presentation.controller.ExpenseClaimController;
 import jp.co.fullness.expense.shared.exception.InternalException;
 
 /**
- * システムの内部のエラーと、扱っていない例外を、500 の Problem Details に変換することを検証する（D-072）。
- * 応答には原因の詳細を含めず、原因はログに出力する。
+ * システムの内部のエラーと、扱っていない例外を、500 の Problem Details に変換することを検証する（D-072、D-097）。
+ * 応答の detail は利用者に向けた固定の文面とし、原因の詳細（例外のメッセージ）を含めず、原因はログに出力する。
  *
  * <p>@WebMvcTest は @Component をスキャンしないため、コントローラが受け取るプレゼンテーション層の Adapter を
  * @Import で登録する（D-096）。
@@ -48,6 +48,12 @@ class ApiExceptionHandlerTest {
 
 	/** 原因の例外のメッセージ。応答に含まれないことを確かめる */
 	private static final String CAUSE_MESSAGE = "could not execute statement [select * from expense_claim]";
+
+	/** InternalException のメッセージ。応答に含まれないことを確かめる */
+	private static final String INTERNAL_MESSAGE = "経費申請の取得に失敗した";
+
+	/** 応答の detail に含める固定の文面（presentation.md「4. 失敗の応答」） */
+	private static final String EXPECTED_DETAIL = "システムでエラーが発生したため、処理を完了できませんでした。";
 
 	@Autowired
 	private MockMvc mockMvc;
@@ -70,7 +76,7 @@ class ApiExceptionHandlerTest {
 	@Test
 	void internalExceptionBecomesInternalServerError(CapturedOutput output) throws Exception {
 		when(findUseCase.execute(any())).thenThrow(
-				new InternalException("経費申請の取得に失敗した", new RuntimeException(CAUSE_MESSAGE)));
+				new InternalException(INTERNAL_MESSAGE, new RuntimeException(CAUSE_MESSAGE)));
 
 		assertInternalServerError(output);
 	}
@@ -88,11 +94,11 @@ class ApiExceptionHandlerTest {
 				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
 				.andExpect(jsonPath("$.status").value(500))
 				.andExpect(jsonPath("$.title").value("Internal Server Error"))
-				.andExpect(jsonPath("$.detail").doesNotExist())
+				.andExpect(jsonPath("$.detail").value(EXPECTED_DETAIL))
 				.andReturn();
 
 		String body = result.getResponse().getContentAsString();
-		assertThat(body).doesNotContain(CAUSE_MESSAGE).doesNotContain("expense_claim");
+		assertThat(body).doesNotContain(CAUSE_MESSAGE).doesNotContain(INTERNAL_MESSAGE).doesNotContain("expense_claim");
 		assertThat(output).contains("システムの内部のエラー").contains(CAUSE_MESSAGE);
 	}
 }

@@ -12,10 +12,16 @@
 
 ![ドメイン層のクラス図](images/domain-classes.png)
 
-- 図は、Java のクラス名、属性の型、処理の引数と戻り値で示した、ドメイン層のクラス図です。エンティティ、値オブジェクト、列挙、ドメインサービス、例外を記載しています。Factory とリポジトリは記載していません。
+- 図は、Java のクラス名、属性の型、処理の引数と戻り値で示した、ドメイン層のクラス図です。エンティティ、値オブジェクト、列挙、ドメインサービス、例外を記載しています。Factory とリポジトリは、次の図に示します。
 - ExpenseClaim は、Employee を参照しません。申請者を applicantId（EmployeeId）で保持し、Employee とは EmployeeId を介してだけつながります。
 - 下線を引いた処理（submit、generate）は、static です。submit と resubmit の引数は省略しています。引数は、対訳表の「処理」に従います。
 - 一部の依存（ApprovalRoutePolicy と SubmissionPolicy が使用する値への依存、ApproverRoleResolver から ApproverRole への依存）は、図では省略しています。
+
+![Factory とリポジトリのクラス図](images/domain-factory-repository.png)
+
+- 図は、ドメイン層の Factory とリポジトリを示します。ExpenseClaim と Employee の属性と処理は省略しています。詳細は、ドメイン層のクラス図に示します。
+- ExpenseClaimFactoryImpl は、Factory<ExpenseClaimSnapshot, ExpenseClaim> を実装します。ExpenseClaimSnapshot を受け取り、ExpenseClaim を組み立てます。
+- リポジトリはインターフェイスであり、実装はインフラストラクチャ層に置きます。
 
 | ユビキタス言語 | 分類 | 責務 | 関係するユースケース |
 |---|---|---|---|

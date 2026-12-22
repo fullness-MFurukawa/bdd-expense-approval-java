@@ -21,6 +21,7 @@
 | `docs/shared/glossary.md` | 対訳表（要件定義の用語と、設計の実装名を対応づける） |
 | `docs/work/tasks.md` | 実装タスク |
 | `features/` | .feature（`src/main` のパッケージに揃えた層ごとのフォルダに配置する） |
+| `.github/workflows/` | GitHub Actions のワークフロー |
 | `CLAUDE.md` | 規約ファイル |
 | `build.gradle`、`src/` | Spring Boot のプロジェクト（Java + Cucumber-JVM） |
 
@@ -110,6 +111,12 @@ Java 21 が必要です。コマンドは、プロジェクトの直下で実行
 `--tests` には、クラスの完全修飾名（`jp.co.fullness.expense.LayerDependencyTest`）か、単純名（`LayerDependencyTest`）を指定します。パッケージの前方一致（`jp.co.fullness.expense.infrastructure.*`）も使用できます。
 
 `*` で始まる指定（`"*LayerDependencyTest"` など）は使用しないでください。指定したテストは成功しますが、指定に一致しない Cucumber のテストドライバ（`ExpenseClaimTest`、`SubmitExpenseClaimInteractorTest` など）が、`initializationError`（`NoTestsDiscoveredException`）で失敗します。`*` で始まる指定では、Gradle がクラスの段階でテストドライバを除けず、シナリオだけを取り除くため、テストドライバのシナリオが0件になるからです。テストドライバは、シナリオが0件の場合に失敗する設定のままとしています（D-073）。
+
+### GitHub Actions でテストを実行する
+
+`master` ブランチへのプッシュと、プルリクエストを契機に、GitHub Actions のワークフロー（`.github/workflows/test.yml`）が実行されます。ワークフローは、Java 21 を設定し、`./gradlew test` ですべてのテストを実行して、テストの報告書を保存します（D-100）。
+
+結果は、GitHub のリポジトリの「Actions」タブで、ワークフロー「テスト」の実行を開いて確認できます。テストの報告書は、実行のページの「Artifacts」に `test-report` の名前で保存されます。ダウンロードして展開し、`index.html` を開くと、テストごとの結果を確認できます。報告書は、テストが失敗した場合も保存されます。
 
 ### アプリケーションを起動する
 

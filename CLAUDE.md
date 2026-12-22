@@ -73,6 +73,15 @@ interface の日本語の表記は「インターフェイス」とします。�
 - `jp.co.fullness.expense.shared` は、層ではなく、どの層にも属さない共通のパッケージである。Java の標準ライブラリと shared 自身だけに依存させる。ドメイン層は、shared を参照しない。システムの内部のエラー（`InternalException`）は、`shared.exception` に置く。変換のインターフェイス（`Adapter`、`BidirectionalAdapter`）は、`shared.adapter` に置き、各層の Adapter はその層の `adapter` パッケージに置く。
 - 層の依存は、`LayerDependencyTest`（ArchUnit）で検証する。層の規則を変更した場合は、同じ作業の中で `LayerDependencyTest` も更新する。
 
+### 単一責任の原則
+
+- 1つのクラスは、1つの責務だけを持つ。
+- 既存のクラスに、責務の異なる処理を加えない。責務の異なる処理が必要な場合は、クラスを分ける。
+- 次の責務は、担当するクラスを定めている。
+  - モデルの変換は、各層の Adapter が担当する。
+  - 値からの集約の組み立て（復元）は、Factory が担当する。新しい経費申請の作成は、業務の操作であるため、`ExpenseClaim` の申請する処理が担当する。
+  - 値の保持は、JPA 用のクラス、Command、Result、要求と応答の本文が担当する。これらのクラスには、変換の処理を持たせない。
+
 ### 命名
 
 - クラス名、属性名、メソッド名、列挙の値は、対訳表（`docs/shared/glossary.md`）に従う。

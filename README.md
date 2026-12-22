@@ -38,7 +38,7 @@
 | | `infrastructure.adapter` の `ExpenseClaimEntityAdapter`、`EmployeeEntityAdapter` | モデルの変換を、JPA 用のクラスから分離する。JPA 用のクラス（`infrastructure.entity`）は、値の保持だけを担当する。 | D-093 |
 | | `application.adapter` の `ClaimContentAdapter`、`ExpenseClaimResultAdapter` | モデルの変換を、インタラクターから分離する。インタラクターは、ユースケースの実行の手順だけを担当する。 | D-095 |
 | | `presentation.adapter` の `ClaimContentRequestAdapter`、`ExpenseClaimResponseAdapter` | モデルの変換を、要求と応答のクラスから分離する。要求と応答のクラス（`presentation.request`、`presentation.response`）は、値の保持だけを担当する。 | D-096 |
-| | `domain.factory` の `Factory`、`domain.model` の `ExpenseClaimFactoryImpl` | 集約の組み立てを、`ExpenseClaim` から分離する。`ExpenseClaim` が公開する処理は、業務処理だけとする。 | D-094 |
+| | `domain.factory` の `Factory`、`domain.model` の `ExpenseClaimFactoryImpl` | 値からの集約の組み立て（復元）を、`ExpenseClaim` から分離する。新しい経費申請の作成は、`ExpenseClaim` の申請する処理が担当する。`ExpenseClaim` が公開する処理は、業務処理だけとする。 | D-094 |
 | 依存関係逆転の原則 | `domain.repository` の `ExpenseClaimRepository`、`EmployeeRepository` と、`infrastructure.repository` の実装 | リポジトリのインターフェイスをドメイン層に置き、インフラストラクチャ層が実装する。ドメイン層は、永続化の方法に依存しない。 | D-046 |
 | | `application.usecase` のユースケースのインターフェイスと、`application.interactor` のインタラクター | プレゼンテーション層は、インタラクターではなく、ユースケースのインターフェイスに依存する。 | D-069、D-071 |
 | インターフェイス分離の原則 | `application.usecase` の `SubmitExpenseClaimUseCase` など7つのインターフェイス | 1つのユースケースに1つのインターフェイスを対応させ、処理は `execute` の1つだけとする。利用する側は、必要なユースケースのインターフェイスだけに依存できる。 | D-070 |

@@ -54,6 +54,7 @@
 - [x] 6.14 アプリケーション層に、Command（`application.command`）、Result（`application.result`）、Adapter（`application.adapter`）を追加し、ユースケースのインターフェイスを、Command を受け取り Result を返す形に改める
 - [x] 6.15 プレゼンテーション層に、Adapter（`presentation.adapter`）と列挙（`presentation.value`）を追加し、要求と応答の本文から変換の処理を取り除く。`ClaimRejectedException` に `reasonName` を追加し、層の依存の規則を2つ加える
 - [x] 6.16 500 の応答（`InternalException` と、扱っていない例外）の `detail` に、利用者に向けた固定の文面「システムでエラーが発生したため、処理を完了できませんでした。」を加える（D-097）
+- [x] 6.17 コントローラの結合テストの申請のシナリオ（`@REQ-1-B`）の種別を、交通費から会議費に改め、要求と応答の種別の変換を検証する（D-098）
 
 段階6では、社員と役割の対応づけが必要な、次の受け入れ基準を扱います（`../design/domain.md`「承認者の表現」）。
 

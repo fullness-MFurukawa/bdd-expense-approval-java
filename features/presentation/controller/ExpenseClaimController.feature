@@ -31,23 +31,23 @@
   @REQ-1-B
   シナリオ: 申請の内容が受け付けられる値の場合、201 と、作成された経費申請の Location と本文が返される
     もし 申請者が次の内容で申請する:
-      | 種別   | 交通費           |
-      | 金額   | 3,000円          |
-      | 発生日 | 2027年9月10日    |
-      | 摘要   | 顧客訪問の交通費 |
-      | 領収書 | あり             |
+      | 種別   | 会議費                     |
+      | 金額   | 3,000円                    |
+      | 発生日 | 2027年9月10日              |
+      | 摘要   | 顧客との打ち合わせの会議費 |
+      | 領収書 | あり                       |
     ならば 応答の状態コードは 201 である
     かつ 応答の Location は、応答の本文の経費申請を指す
     かつ 応答の本文は、次の内容である:
-      | applicantId     | "E001"             |
-      | type            | "TRANSPORTATION"   |
-      | amount          | 3000               |
-      | incurredOn      | "2027-09-10"       |
-      | description     | "顧客訪問の交通費" |
-      | receiptAttached | true               |
-      | status          | "PENDING_APPROVAL" |
-      | approvalRoute   | ["SUPERVISOR"]     |
-      | nextApprover    | "SUPERVISOR"       |
+      | applicantId     | "E001"                       |
+      | type            | "MEETING"                    |
+      | amount          | 3000                         |
+      | incurredOn      | "2027-09-10"                 |
+      | description     | "顧客との打ち合わせの会議費" |
+      | receiptAttached | true                         |
+      | status          | "PENDING_APPROVAL"           |
+      | approvalRoute   | ["SUPERVISOR"]               |
+      | nextApprover    | "SUPERVISOR"                 |
 
   @REQ-1-E2
   シナリオ: 申請を受け付けない場合、422 と、受け付けない理由と通知する文面が返される

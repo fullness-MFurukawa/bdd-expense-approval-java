@@ -233,6 +233,7 @@
 | 前提 | 承認の記録は {承認の記録} である | `approvedRolesAre` | `ExpenseClaimTestSteps` |
 | 前提 | 経費申請の状態は {状態} である | `claimStatusIs` | `ExpenseClaimTestSteps` |
 | 前提 | 経費申請の内容は {金額} の {種別} である | `claimContentIs` | `ExpenseClaimTestSteps` |
+| 前提 | 経費申請の内容は、次のとおりである: | `claimContentIsAsFollows` | `ExpenseClaimTestSteps` |
 | 前提 | 承認ルートの決定の結果は {承認ルート} である | `decidedApprovalRouteIs` | `ExpenseClaimTestSteps` |
 | 前提 | 申請の検証は{受け付けない理由}ため受け付けない | `submissionPolicyRejectsBecause` | `ExpenseClaimTestSteps` |
 | 前提 | 申請者が {金額} の {種別} で再申請した | `applicantResubmitted` | `ExpenseClaimTestSteps` |
@@ -253,6 +254,7 @@
 | ならば | 承認の記録は {承認の記録} のままである | `approvedRolesRemain` | `ExpenseClaimTestSteps` |
 | ならば | 経費申請の内容は {金額} の {種別} になる | `claimContentBecomes` | `ExpenseClaimTestSteps` |
 | ならば | 経費申請の内容は {金額} の {種別} のままである | `claimContentRemains` | `ExpenseClaimTestSteps` |
+| ならば | 経費申請の内容は、次のとおりになる: | `claimContentBecomesAsFollows` | `ExpenseClaimTestSteps` |
 | ならば | 承認は受け付けられない | `approvalIsNotAllowed` | `ExpenseClaimTestSteps`、`ApproveExpenseClaimInteractorTestSteps` |
 | ならば | 差戻しは受け付けられない | `sendBackIsNotAllowed` | `ExpenseClaimTestSteps`、`SendBackExpenseClaimInteractorTestSteps` |
 | ならば | 再申請は受け付けられない | `resubmissionIsNotAllowed` | `ExpenseClaimTestSteps`、`ResubmitExpenseClaimInteractorTestSteps` |
@@ -327,6 +329,7 @@
 | もし | 上長が登録されていない経費申請を差し戻す | `sendsBackUnregisteredClaim` | `SendBackExpenseClaimInteractorTestSteps`、`ExpenseClaimControllerTestSteps` |
 | ならば | 差戻しは受け付けられる | `sendBackIsAccepted` | `SendBackExpenseClaimInteractorTestSteps` |
 | もし | 申請者が 発生日 {日付}、金額 {金額}、領収書 {領収書} で再申請する | `applicantResubmitsWithDetails` | `ResubmitExpenseClaimInteractorTestSteps`、`ExpenseClaimControllerTestSteps` |
+| もし | 申請者が次の内容で再申請する: | `applicantResubmitsWithContent` | `ExpenseClaimTestSteps`、`ResubmitExpenseClaimInteractorTestSteps` |
 | もし | 登録されていない社員が {金額} の {種別} で再申請する | `unregisteredEmployeeResubmits` | `ResubmitExpenseClaimInteractorTestSteps` |
 | もし | 申請者が登録されていない経費申請を再申請する | `resubmitsUnregisteredClaim` | `ResubmitExpenseClaimInteractorTestSteps`、`ExpenseClaimControllerTestSteps` |
 | ならば | 再申請は受け付けられる | `resubmissionIsAccepted` | `ResubmitExpenseClaimInteractorTestSteps` |
@@ -343,7 +346,7 @@
 | もし | 登録されていない社員が経費申請を精算する | `unregisteredEmployeeSettles` | `SettleExpenseClaimInteractorTestSteps` |
 | もし | 経理が登録されていない経費申請を精算する | `settlesUnregisteredClaim` | `SettleExpenseClaimInteractorTestSteps`、`ExpenseClaimControllerTestSteps` |
 | ならば | 精算は受け付けられる | `settlementIsAccepted` | `SettleExpenseClaimInteractorTestSteps` |
-| もし | 申請者が次の内容で申請する: | `applicantSubmitsWithContent` | `ExpenseClaimControllerTestSteps` |
+| もし | 申請者が次の内容で申請する: | `applicantSubmitsWithContent` | `ExpenseClaimTestSteps`、`ExpenseClaimControllerTestSteps` |
 | もし | 申請者が {入力項目} を入力せずに申請する | `applicantSubmitsWithout` | `ExpenseClaimControllerTestSteps` |
 | もし | 申請者が 摘要 を空にして申請する | `applicantSubmitsWithEmptyDescription` | `ExpenseClaimControllerTestSteps` |
 | もし | 申請者が 種別 に {word} を指定して申請する | `applicantSubmitsWithUndefinedType` | `ExpenseClaimControllerTestSteps` |

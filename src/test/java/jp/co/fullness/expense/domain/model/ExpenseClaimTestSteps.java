@@ -4,8 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
+import io.cucumber.datatable.DataTable;
 import io.cucumber.java.ja.ならば;
 import io.cucumber.java.ja.もし;
 import io.cucumber.java.ja.前提;
@@ -13,6 +15,7 @@ import jp.co.fullness.expense.domain.exception.ClaimRejectedException;
 import jp.co.fullness.expense.domain.exception.OperationNotAllowedException;
 import jp.co.fullness.expense.domain.service.ApprovalRoutePolicy;
 import jp.co.fullness.expense.domain.service.SubmissionPolicy;
+import jp.co.fullness.expense.steps.common.StepValueConverter;
 import jp.co.fullness.expense.steps.unit.ScenarioContext;
 
 /**
@@ -126,6 +129,19 @@ public class ExpenseClaimTestSteps {
 				claim.approvalRoute(), claim.approvedRoles()));
 	}
 
+	@前提("経費申請の内容は、次のとおりである:")
+	public void claimContentIsAsFollows(DataTable table) {
+		Map<String, String> values = table.asMap();
+		claim = factory.create(new ExpenseClaimSnapshot(
+				claim.id(), claim.applicantId(),
+				StepValueConverter.expenseType(values.get("種別")),
+				StepValueConverter.money(values.get("金額")),
+				StepValueConverter.date(values.get("発生日")),
+				values.get("摘要"),
+				StepValueConverter.receiptAttached(values.get("領収書")),
+				claim.status(), claim.approvalRoute(), claim.approvedRoles()));
+	}
+
 	@前提("承認ルートの決定の結果は {承認ルート} である")
 	public void decidedApprovalRouteIs(ApprovalRoute approvalRoute) {
 		decidedApprovalRoute = approvalRoute;
@@ -157,13 +173,17 @@ public class ExpenseClaimTestSteps {
 
 	@もし("申請者が {金額} の {種別} を申請する")
 	public void applicantSubmits(Money amount, ExpenseType type) {
-		try {
-			claim = ExpenseClaim.submit(APPLICANT_ID, type, amount, INCURRED_ON, DESCRIPTION, RECEIPT_ATTACHED,
-					SUBMITTED_ON, submissionPolicy, approvalRoutePolicy);
-			context.setApprovalRoute(claim.approvalRoute());
-		} catch (ClaimRejectedException e) {
-			context.setClaimRejected(e);
-		}
+		submit(type, amount, INCURRED_ON, DESCRIPTION, RECEIPT_ATTACHED);
+	}
+
+	@もし("申請者が次の内容で申請する:")
+	public void applicantSubmitsWithContent(DataTable table) {
+		Map<String, String> values = table.asMap();
+		submit(StepValueConverter.expenseType(values.get("種別")),
+				StepValueConverter.money(values.get("金額")),
+				StepValueConverter.date(values.get("発生日")),
+				values.get("摘要"),
+				StepValueConverter.receiptAttached(values.get("領収書")));
 	}
 
 	@もし("{役割}が経費申請を承認する")
@@ -178,12 +198,23 @@ public class ExpenseClaimTestSteps {
 
 	@もし("申請者が {金額} の {種別} で再申請する")
 	public void applicantResubmits(Money amount, ExpenseType type) {
-		resubmit(APPLICANT_ID, amount, type);
+		resubmit(APPLICANT_ID, type, amount, INCURRED_ON, DESCRIPTION, RECEIPT_ATTACHED);
+	}
+
+	@もし("申請者が次の内容で再申請する:")
+	public void applicantResubmitsWithContent(DataTable table) {
+		Map<String, String> values = table.asMap();
+		resubmit(APPLICANT_ID,
+				StepValueConverter.expenseType(values.get("種別")),
+				StepValueConverter.money(values.get("金額")),
+				StepValueConverter.date(values.get("発生日")),
+				values.get("摘要"),
+				StepValueConverter.receiptAttached(values.get("領収書")));
 	}
 
 	@もし("申請者でない社員が {金額} の {種別} で再申請する")
 	public void nonApplicantResubmits(Money amount, ExpenseType type) {
-		resubmit(OTHER_EMPLOYEE_ID, amount, type);
+		resubmit(OTHER_EMPLOYEE_ID, type, amount, INCURRED_ON, DESCRIPTION, RECEIPT_ATTACHED);
 	}
 
 	@もし("申請者が経費申請を取り下げる")
@@ -243,6 +274,16 @@ public class ExpenseClaimTestSteps {
 		assertContent(amount, type);
 	}
 
+	@ならば("経費申請の内容は、次のとおりになる:")
+	public void claimContentBecomesAsFollows(DataTable table) {
+		Map<String, String> expected = table.asMap();
+		assertThat(claim.type()).isEqualTo(StepValueConverter.expenseType(expected.get("種別")));
+		assertThat(claim.amount()).isEqualTo(StepValueConverter.money(expected.get("金額")));
+		assertThat(claim.incurredOn()).isEqualTo(StepValueConverter.date(expected.get("発生日")));
+		assertThat(claim.description()).isEqualTo(expected.get("摘要"));
+		assertThat(claim.receiptAttached()).isEqualTo(StepValueConverter.receiptAttached(expected.get("領収書")));
+	}
+
 	@ならば("承認は受け付けられない")
 	public void approvalIsNotAllowed() {
 		assertThat(operationNotAllowed).isNotNull();
@@ -286,9 +327,21 @@ public class ExpenseClaimTestSteps {
 		};
 	}
 
-	private void resubmit(EmployeeId operatorId, Money amount, ExpenseType type) {
+	private void submit(ExpenseType type, Money amount, LocalDate incurredOn, String description,
+			boolean receiptAttached) {
 		try {
-			claim.resubmit(operatorId, type, amount, INCURRED_ON, DESCRIPTION, RECEIPT_ATTACHED, SUBMITTED_ON,
+			claim = ExpenseClaim.submit(APPLICANT_ID, type, amount, incurredOn, description, receiptAttached,
+					SUBMITTED_ON, submissionPolicy, approvalRoutePolicy);
+			context.setApprovalRoute(claim.approvalRoute());
+		} catch (ClaimRejectedException e) {
+			context.setClaimRejected(e);
+		}
+	}
+
+	private void resubmit(EmployeeId operatorId, ExpenseType type, Money amount, LocalDate incurredOn,
+			String description, boolean receiptAttached) {
+		try {
+			claim.resubmit(operatorId, type, amount, incurredOn, description, receiptAttached, SUBMITTED_ON,
 					submissionPolicy, approvalRoutePolicy);
 			context.setApprovalRoute(claim.approvalRoute());
 		} catch (OperationNotAllowedException e) {

@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.Map;
 
+import io.cucumber.datatable.DataTable;
 import io.cucumber.java.ja.ならば;
 import io.cucumber.java.ja.もし;
 import jp.co.fullness.expense.application.command.ClaimContent;
@@ -20,6 +22,7 @@ import jp.co.fullness.expense.domain.model.ExpenseType;
 import jp.co.fullness.expense.domain.model.Money;
 import jp.co.fullness.expense.domain.model.RejectionReason;
 import jp.co.fullness.expense.domain.repository.ExpenseClaimRepository;
+import jp.co.fullness.expense.steps.common.StepValueConverter;
 
 /**
  * ResubmitExpenseClaimInteractor の結合テストのステップ定義
@@ -64,6 +67,17 @@ public class ResubmitExpenseClaimInteractorTestSteps {
 	public void applicantResubmitsWithDetails(LocalDate incurredOn, Money amount, Boolean receiptAttached) {
 		resubmit(context.claimId(), InteractorCommonSteps.APPLICANT_ID, new ClaimContent(DEFAULT_TYPE.name(),
 				amount.value(), incurredOn, InteractorCommonSteps.DEFAULT_DESCRIPTION, receiptAttached));
+	}
+
+	@もし("申請者が次の内容で再申請する:")
+	public void applicantResubmitsWithContent(DataTable table) {
+		Map<String, String> values = table.asMap();
+		resubmit(context.claimId(), InteractorCommonSteps.APPLICANT_ID, new ClaimContent(
+				StepValueConverter.expenseType(values.get("種別")).name(),
+				StepValueConverter.money(values.get("金額")).value(),
+				StepValueConverter.date(values.get("発生日")),
+				values.get("摘要"),
+				StepValueConverter.receiptAttached(values.get("領収書"))));
 	}
 
 	@もし("申請者でない社員が {金額} の {種別} で再申請する")
